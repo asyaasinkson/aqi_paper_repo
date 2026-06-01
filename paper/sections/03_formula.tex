@@ -1,0 +1,358 @@
+\section{The AQI Formula: Derivation and Justification}
+\label{sec:formula}
+
+\subsection{Problem statement and normalisation}
+
+This section derives the \textbf{auto-only} part of AQI---a formula computed from automatic
+metrics alone. \S\ref{sec:hitl} then shows how an optional human score is folded on top;
+here we restrict the discussion to the purely automatic case. The formula must produce a
+scalar in $[0, 100]$ that increases monotonically with the human score and is transparent
+enough to be reproduced and interpreted without a black box.
+
+Normalisation of the six metrics to the unified $[0, 100]$ higher-is-better scale is
+introduced in \S\ref{sec:norm}. For MetricX-XXL we use two variants---linear
+$\text{mx\_lin} = (1 - \text{MetricX-XXL}/25) \cdot 100$ and exponential
+$\text{mx\_exp} = e^{-\text{MetricX-XXL}/3} \cdot 100$; their empirical comparison inside the
+final formula follows in \S\ref{sec:f7-final}.
+
+All experiments in this section use the canonical corpus
+\texttt{data/wmt25-all-segments-unified.csv} ($n = 3{,}450$, \S\ref{sec:dataset}). Tier
+partition is the paper-wide standard: \textbf{Good} $\geq 85$,
+\textbf{Medium} $60 \leq s < 85$, \textbf{Bad} $s < 60$. 5-fold KFold
+(\texttt{shuffle=True, random\_state=42}); reported correlation and MAE are on out-of-fold
+predictions (no leakage).
+
+\subsection{Single metrics as a baseline}
+
+The first reference point is the standalone performance of each metric. This gives a lower
+bound for any composite: if a linear combination does not surpass the best single metric, it
+is redundant.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Metric} & \textbf{Pearson} & \textbf{Spear.} & \textbf{MAE} & \textbf{Tier} \\
+\midrule
+\textbf{mx\_lin}  & $\mathbf{+0.485}$ & $\mathbf{+0.486}$ & $\mathbf{17.61}$ & $\mathbf{46.4\%}$ \\
+xc100             & $+0.442$ & $+0.481$ & $20.08$ & $48.2\%$ \\
+bert100           & $+0.374$ & $+0.413$ & $18.06$ & $44.8\%$ \\
+mx\_exp           & $+0.402$ & $+0.486$ & $48.65$ & $28.7\%$ \\
+chrf100           & $+0.289$ & $+0.311$ & $24.92$ & $30.6\%$ \\
+ter\_inv100       & $+0.023$ & $+0.300$ & $31.41$ & $29.0\%$ \\
+ck100             & $+0.138$ & $+0.163$ & $21.60$ & $38.1\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Single metrics, $n = 3{,}450$, tier 85/60. MetricX-XXL with linear normalisation is
+the best by Pearson. COMETKiwi-XXL yields a weak correlation due to a domain mismatch
+(\S\ref{sec:audit}).}
+\label{tab:single}
+\end{table}
+
+\subsection{Candidate metric set: MetricX-XXL $+$ xCOMET $+$ BERTScore}
+
+Before tuning weights we have to decide which metrics to combine. The audit in
+\S\ref{sec:audit} answers this directly. First, of the six metrics only three give a
+\textbf{strong univariate signal} against the human score: MetricX-XXL, xCOMET, and
+BERTScore F1 (Table~\ref{tab:single}, $\rho \in [0.37, 0.49]$); chrF and TER are noticeably
+weaker ($\rho \in [0.02, 0.29]$), and COMETKiwi degrades to $\rho \approx 0.14$ on our
+multi-domain corpus due to domain mismatch---it does not contribute a stable signal worth
+adding to the composite. Second, among the three strong ones the \textbf{mutual redundancy
+is low}: chrF, BERTScore F1, and inverted TER are nearly triply collinear
+(\S\ref{sec:audit}), but of that trio only BERTScore F1 carries an independent signal
+relative to MetricX-XXL and xCOMET; chrF and TER are essentially projections of the same
+information that BERTScore plus surface overlap already provide. The triple \emph{MetricX-XXL
+$+$ xCOMET $+$ BERTScore F1} is therefore the natural candidate set: three strongest
+independent sources, one per metric family (learned reference-based; learned span-detection;
+embedding-based).
+
+\subsection{Families of formulas we tried}
+
+\subsubsection{Weighted linear sum (the F family)}
+
+The simplest composite is a linear combination $\text{AQI} = \sum_i w_i \cdot m_i$ with
+weights $w_i \in [0, 1]$, $\sum_i w_i = 1$. The constraints have a natural reading: ``share
+of each metric in the final score''. We searched 3-metric combinations on the candidate
+triple on a grid of step 0.05. The best point on the joint balance of Pearson,
+tier-agreement, and MAE---we call it F7:
+\begin{equation}
+\text{AQI}_{F7} = 0.40 \cdot \text{mx} + 0.30 \cdot \text{xc100} + 0.30 \cdot \text{bert100}
+\label{eq:f7}
+\end{equation}
+where \emph{mx} is the normalised MetricX-XXL (linear or exponential). The 40\%/30\%/30\%
+weights are confirmed by a constrained least-squares fit (SLSQP with $\sum w_i = 1$,
+$w_i \geq 0$ on the full data: $(0.396, 0.287, 0.317)$ for linear MetricX---essentially the
+manual rounding). For transparency we fix the rounded $(0.40, 0.30, 0.30)$.
+
+\subsubsection{Geometric mean (the Geo family)}
+
+The alternative is a geometric mean. The intuition: geomean multiplicatively penalises
+single-metric failures---if one metric drops sharply the final AQI falls more than under a
+linear combination. Empirical results for the Geo family are reported in
+Table~\ref{tab:geo}.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Formula} & \textbf{Pearson} & \textbf{Spear.} & \textbf{Tier} & \textbf{MAE} \\
+\midrule
+AQI-Geo3            & $+0.492$ & $+0.507$ & $28.3\%$ & $28.32$ \\
+AQI-Geo3 $+$ LP     & $+0.579$ & $+0.583$ & $54.8\%$ & $14.65$ \\
+AQI-Geo4            & $+0.495$ & $+0.520$ & $27.3\%$ & $27.37$ \\
+AQI-Geo4 $+$ LP     & $+0.592$ & $+0.601$ & $54.6\%$ & $14.22$ \\
+AQI-Geo5            & $+0.178$ & $+0.517$ & $24.3\%$ & $67.69$ \\
+\bottomrule
+\end{tabular}
+\caption{Reference-based geometric composites. All variants use the exp normalisation of
+MetricX-XXL. Geo3 and Geo4 are competitive with F7 on Pearson but, without calibration, lose
+heavily on tier-agreement (28\%) due to a compressed distribution. Geo5 with TER and chrF
+breaks down ($\rho = 0.178$): weak metrics pull the geometric mean down.}
+\label{tab:geo}
+\end{table}
+
+\subsubsection{Linear regression on all six metrics (Ridge)}
+\label{sec:ridge}
+
+A natural data-driven baseline: what does an unconstrained linear regression on all six
+normalised metrics give, without the $w_i \geq 0$ constraint? Ridge with $\alpha = 1$ on
+standardised features:
+\begin{verbatim}
+AQI_Ridge = +10.86
+          + 0.58 * mx_lin
+          + 0.24 * xc100
+          + 0.11 * bert100
+          + 0.09 * chrf100
+          + 0.07 * ter_inv100
+          - 0.20 * ck100
+\end{verbatim}
+Performance: $\rho = 0.506$ (no LP), $\rho = 0.612$ (with LP offsets, \S\ref{sec:lp}).
+Higher than F7-linear by Pearson---but with one strange detail:
+
+\paragraph{The Ridge problem.} The COMETKiwi-XXL coefficient is \textbf{negative ($-0.20$)}.
+COMETKiwi is itself a quality metric, with a positive (if weak) standalone correlation with
+the human score ($\rho = +0.138$, Table~\ref{tab:single}), yet inside Ridge it is
+\emph{subtracted} from the final score. This is the well-known statistical phenomenon of a
+\emph{suppressor effect} \citep{conger1974suppressor}: once xCOMET and MetricX-XXL already
+capture the quality signal well, the residual noise of COMETKiwi systematically biases scores
+on out-of-domain segments, and the regression cancels this noise with a negative weight.
+Formally correct---but explaining to a reader why ``one quality estimate is being subtracted
+from another'' without a statistical detour is hard. The weights of BERTScore, chrF, and TER
+are marginal and close to statistical noise too.
+
+\subsubsection{Non-linear tabular ML models}
+
+To understand the \textbf{ceiling} of any auto-only regressor on the same six metrics we ran
+standard tabular-ML models---GradientBoosting, RandomForest, KNN, MLP. These are not
+finalists (no closed form) but they show how much one can extract from this feature set.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Model} & \textbf{Pearson} & \textbf{Spear.} & \textbf{MAE} & \textbf{Tier} \\
+\midrule
+GradientBoosting           & $+0.566$ & $+0.557$ & $13.70$ & $51.4\%$ \\
+RandomForest ($n = 200$)   & $+0.558$ & $+0.546$ & $13.80$ & $51.3\%$ \\
+KNN ($k = 15$)             & $+0.549$ & $+0.541$ & $13.81$ & $51.3\%$ \\
+MLP ($32 \times 32$)       & $+0.544$ & $+0.539$ & $13.98$ & $49.9\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Non-linear ML models on the same six metrics, without MQM. The best is
+GradientBoosting ($\rho \approx 0.57$)---the auto-only regression ceiling on this feature
+set without LP calibration. Disqualified as a primary formula by our interpretability
+requirement.}
+\label{tab:ml}
+\end{table}
+
+\subsection{Master comparison}
+\label{sec:master}
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Formula} & \textbf{Pearson} & \textbf{MAE} & \textbf{Tier} \\
+\midrule
+\textbf{F7-linear}        & $\mathbf{+0.483}$ & $\mathbf{14.55}$ & $\mathbf{46.5\%}$ \\
+\textbf{F7-exp}           & $\mathbf{+0.476}$ & $24.33$ & $29.4\%$ \\
+F7-linear $+$ LP          & $+0.624$ & $13.08$ & $53.0\%$ \\
+F7-exp $+$ LP             & $+0.596$ & $13.86$ & $53.0\%$ \\
+AQI-Geo3                  & $+0.492$ & $28.32$ & $28.3\%$ \\
+AQI-Geo3 $+$ LP           & $+0.579$ & $14.65$ & $54.8\%$ \\
+Ridge (6 metrics)         & $+0.506$ & $14.42$ & $47.5\%$ \\
+Ridge $+$ LP              & $+0.612$ & $13.20$ & $53.1\%$ \\
+GradientBoosting          & $+0.571$ & $13.63$ & $51.4\%$ \\
+xCOMET alone              & $+0.442$ & $20.08$ & $48.2\%$ \\
+MetricX-linear alone      & $+0.485$ & $17.61$ & $46.4\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Master comparison on the full corpus $n = 3{,}450$, 5-fold CV, tier 85/60. All
+variants are auto-only (no MQM, no human score at inference).}
+\label{tab:master}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_3_5_scatter_f7_linear.png}
+\caption{F7-linear AQI vs.\ human score, 5-fold CV. $\rho = 0.483$, MAE 14.55.}
+\label{fig:scatter-f7}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_3_5_scatter_geo3.png}
+\caption{AQI-Geo3 (no LP), 5-fold CV. $\rho = 0.492$, MAE 28.32. Pearson slightly above
+F7-linear, but the distribution is heavily compressed into the lower band---hence the large
+MAE and poor tier-agreement without calibration.}
+\label{fig:scatter-geo3}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_3_5_scatter_ridge.png}
+\caption{Ridge on six metrics (no LP), 5-fold CV. $\rho = 0.517$, MAE 14.31. Slightly above
+F7-linear on Pearson, but with a negative COMETKiwi weight (\S\ref{sec:ridge}).}
+\label{fig:scatter-ridge}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_3_5_scatter_gradboost.png}
+\caption{GradientBoosting on six metrics (no LP), 5-fold CV. $\rho = 0.571$, MAE 13.63---the
+ML ceiling on this feature set. Not a closed-form formula.}
+\label{fig:scatter-gb}
+\end{figure}
+
+The picture:
+\begin{itemize}
+\item \textbf{F7} is the only composite that, without any LP calibration, achieves
+  tier-agreement 46.5\% and MAE 14.55 with Pearson 0.48. All ML methods and the Geo variants
+  either lose on tier or need LP offsets to fix a compressed distribution.
+\item \textbf{Ridge $+$ LP} has the best Pearson ($+0.612$) among the linear forms but with
+  a negative COMETKiwi coefficient (suppressor effect): defensible statistically, bad for an
+  interpretable production formula.
+\item \textbf{ML ceiling} is GradientBoosting $\rho \approx 0.57$. On the same six metrics,
+  without new signals (text encoders or MQM), it caps here.
+\item \textbf{Geo variants} with LP calibration catch up to F7$+$LP on tier, but the
+  calibration is what saves them: without offsets they lose 18 percentage points of
+  tier-agreement to F7-linear.
+\end{itemize}
+
+Against this backdrop F7 is the most robust compromise: it gives up 0.03--0.13 in Pearson
+against the best calibrated variants, but with no requirement for labelled LPs, with
+explicitly positive weights, and as a one-line formula.
+
+\subsection{F7 as the final formula: linear and exponential variants}
+\label{sec:f7-final}
+
+We pick F7 as the final auto-only AQI: closed-form, three positive weights, no free
+parameters except the MetricX-XXL normalisation constant. The remaining choice is between
+two normalisations of MetricX-XXL---linear and exponential (\S\ref{sec:norm}).
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Version} & \textbf{Pearson} & \textbf{Spear.} & \textbf{Tier} & \textbf{MAE} \\
+\midrule
+\textbf{F7-linear} & $\mathbf{+0.483}$ & $\mathbf{+0.505}$ & $\mathbf{46.5\%}$ & $\mathbf{14.55}$ \\
+F7-exp             & $+0.476$ & $+0.506$ & $29.4\%$ & $24.33$ \\
+\bottomrule
+\end{tabular}
+\caption{F7 under the two MetricX-XXL normalisations. Pearson and Spearman are almost
+identical ($\Delta = 0.007$ and $0.001$ respectively---exp is monotonic and does not change
+ranks). Tier-agreement and MAE diverge: linear covers the $[0, 100]$ scale roughly evenly,
+exp compresses it into the lower band so that most segments fall into the Bad zone under
+the tier thresholds.}
+\label{tab:f7-norms}
+\end{table}
+
+Both formulas are equal-billing finalists. On ranking and linear correlation they are almost
+indistinguishable; linear gives a tier-friendly scale without any calibration. The final
+formulas:
+\begin{align}
+\text{AQI}_{\text{linear}} &= 0.40 \cdot \left(1 - \tfrac{\text{MetricX}}{25}\right) \cdot 100 \nonumber \\
+                           &\quad + 0.30 \cdot \text{xCOMET} \cdot 100 \nonumber \\
+                           &\quad + 0.30 \cdot \text{BERTScore} \cdot 100 \\
+\text{AQI}_{\text{exp}}    &= 0.40 \cdot e^{-\text{MetricX}/3} \cdot 100 \nonumber \\
+                           &\quad + 0.30 \cdot \text{xCOMET} \cdot 100 \nonumber \\
+                           &\quad + 0.30 \cdot \text{BERTScore} \cdot 100
+\end{align}
+
+\subsection{Language-pair (LP) offsets---optional calibration}
+\label{sec:lp}
+
+The tables above repeatedly mention ``$+$ LP''. Defined once: a \textbf{language pair (LP)
+offset} $\delta_{\text{LP}}$ is a constant added to AQI on segments of a given LP to
+compensate for the systematic per-LP bias we observe in F7 residuals. The offset is
+computed on labelled data (human scores are needed for calibration, but not at inference)
+and only applies to \textbf{previously seen LPs}---for a new LP not in the training corpus,
+no offset is available and the formula runs without it. We publish offsets as an
+\textbf{optional extension}, not as part of the core formula.
+
+Mean of $\text{score} - \text{AQI}_{F7}$ (5-fold CV) by LP:
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{LP} & $\boldsymbol{n}$ & \textbf{Linear offset} & \textbf{Exp offset} \\
+\midrule
+cs$\rightarrow$de  &   600 & $-0.98$  & $+20.24$ \\
+en$\rightarrow$cs  & 1{,}050 & $+2.11$  & $+25.61$ \\
+en$\rightarrow$es  &   600 & $+10.29$ & $+28.74$ \\
+en$\rightarrow$et  &   600 & $-16.75$ & $+6.63$  \\
+en$\rightarrow$ru  &   600 & $-1.83$  & $+19.73$ \\
+\bottomrule
+\end{tabular}
+\caption{Per-LP residual offsets for F7-linear and F7-exp $(0.40, 0.30, 0.30)$. Linear
+offsets have mixed signs---they reflect per-LP difficulty: en$\rightarrow$et is over-rated
+by the metrics by ${\sim}17$ points, en$\rightarrow$es is under-rated by ${\sim}10$. Exp
+offsets are all positive---they mostly compensate for the systematic compression of the exp
+normalisation.}
+\label{tab:lp-offsets}
+\end{table}
+
+Calibrated versions: $\text{AQI}^{+\text{LP}} = \text{AQI} + \delta_{\text{LP}}$, where
+$\delta_{\text{LP}}$ comes from Table~\ref{tab:lp-offsets} depending on the normalisation.
+Performance on 5-fold CV (offsets estimated on train-fold, applied on test):
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Version} & \textbf{Pearson} & \textbf{Tier} & \textbf{MAE} & $\boldsymbol{\Delta \rho}$ \\
+\midrule
+F7-linear (no LP)        & $+0.483$ & $46.5\%$ & $14.55$ & --- \\
+\textbf{F7-linear $+$ LP} & $\mathbf{+0.624}$ & $\mathbf{53.0\%}$ & $\mathbf{13.08}$ & $\mathbf{+0.141}$ \\
+F7-exp (no LP)           & $+0.476$ & $29.4\%$ & $24.33$ & --- \\
+F7-exp $+$ LP            & $+0.596$ & $53.0\%$ & $13.86$ & $+0.120$ \\
+\bottomrule
+\end{tabular}
+\caption{Effect of LP offsets. Pearson gain $+0.141$ for linear and $+0.120$ for exp. With
+LP offsets both normalisations converge to a practically identical tier-agreement of
+$53.0\%$.}
+\label{tab:lp-effect}
+\end{table}
+
+Default recommendation: use the \textbf{core formula without offsets}. Offset calibration is
+for those working with the same LPs as the canonical WMT25 corpus, who want the additional
+$+0.12\text{--}0.14$ Pearson and ${\sim}6\text{--}7$ pp tier-agreement.
+
+\subsection{Neural text-encoder experiments (in passing)}
+
+We also tried full-blown neural regressors consuming src/ref/tgt text directly---a
+late-fusion MLP, a ResMLP cross-encoder, and an extended version with error-span features.
+The last reached a high test $\rho \approx 0.80$, but is disqualified due to \textbf{label
+leakage}: error-span features were extracted from the same MQM annotations from which the
+target is built. None of the three fit the ``formula on metric outputs, not on text''
+requirement and they do not compete with F7 as a closed-form composite.

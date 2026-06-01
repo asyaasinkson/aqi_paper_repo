@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+*.swp
+
+# Archives & build artifacts
+*.zip
+*.gz
+
+# LaTeX build
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+paper/main.pdf
+
+# Raw WMT25 public data (fetch via data/README.md) — do not commit
+data/systems/
+data/automatic_scores/
+data/*.jsonl
+data/wmt25-genmt*.csv
+data/wmt25-final-dataset.csv
+
+# Regenerable embedding caches (rebuild via aqi_neural_precompute_v3.py)
+aqi_artifacts/neural*/embeddings.npz
+
+# Generated HTML reports written by analysis scripts
+final_reports/

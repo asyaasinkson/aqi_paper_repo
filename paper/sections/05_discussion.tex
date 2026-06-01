@@ -1,0 +1,81 @@
+\section{Discussion and Limitations}
+\label{sec:discussion}
+
+\subsection{LP offsets as optional calibration}
+
+The optional per-LP intercept corrections $\delta_{\text{LP}}$ (\S\ref{sec:lp}) may invite a
+reviewer concern: \emph{are we fitting the formula to known per-LP biases, inflating the
+reported correlation?} The answer is no: LP offsets are estimated exclusively on the train
+fold and applied to the test fold within 5-fold CV (no information leakage); this is a
+standard nuisance control in the mixed-effects sense
+$\text{HS} = \alpha + \beta \cdot \text{metrics} + \gamma_{\text{LP}} + \varepsilon$. The
+primary formula is the no-LP variant (\S\ref{sec:master}); calibration is optional. We
+publish within-LP correlations in parallel (\S\ref{sec:ceiling}, \S\ref{sec:formula}) as a
+floor that is invariant under an LP-mean shift and does not benefit from offsets.
+
+\subsection{Generalisation beyond the studied corpora}
+
+Our scope is 5 language pairs of WMT25 (cs$\rightarrow$de, en$\rightarrow$cs/es/et/ru).
+\textbf{Not studied:}
+\begin{itemize}
+\item \textbf{Low-resource LPs.} Wolof, Tigrinya, Quechua and similar are absent from the
+  dataset. The behaviour of MetricX-XXL/xCOMET on them is unpredictable: tokeniser coverage
+  is insufficient, training data is sparse.
+\item \textbf{Non-Latin scripts beyond CJK.} Arabic, Hebrew, Thai, Devanagari-script
+  Indic---absent from the WMT25 subset we studied. The behaviour of the metrics and of the
+  formula on these scripts remains an open question.
+\item \textbf{Right-to-left, vertical scripts.} Not covered.
+\end{itemize}
+
+\textbf{Recommendation for users:} before applying AQI on a new LP---run a small-scale
+calibration on $100+$ segments with double annotation, check the within-LP correlation
+between metrics and human. If within-LP $\rho < 0.20$ the formula does not work in that
+setup and a separate analysis is required.
+
+\subsection{Metrics get out of date}
+
+Our final AQI formula relies on three specific metrics: MetricX-XXL, xCOMET, and BERTScore
+F1. Each updates on its own cycle: Google releases new MetricX-XXL versions roughly once a
+year, with distribution shifts that break our normalisation constant ($25$ for linear / $3$
+for exp). xCOMET and COMETKiwi are maintained and updated by research teams. BERTScore
+changes when the underlying BERT/XLM-R baseline model is updated. Mitigation: periodic
+recalibration of normalisation constants and weights on a static held-out corpus every six
+months, sharing the updated coefficients through an open release.
+
+\subsection{Reference availability and zero-shot deployment}
+
+Our formulas are \textbf{reference-based}: they require access to a quality reference
+translation. In true production zero-shot scenarios (live MT without post-editing
+references, multi-turn assistant translation) the reference is unavailable. The alternative
+path is to use \textbf{QE variants} of the metrics (xCOMET-QE, COMETKiwi reference-free,
+MetricX-QE). A composite QE-only AQI is a direction for separate research; we did not
+optimise it in the present work.
+
+\subsection{AI bias}
+
+A known effect in MT evaluation: \textbf{AI bias}---annotators systematically under-rate
+translations labelled as machine-translated, compared with the same translations without
+metadata \citep{fischer2020laubli,hendy2023gpt}. In WMT25 metadata is not passed to the
+annotator, but frontier-LLM outputs may be ``too smooth''---recognisable by style---which
+produces an implicit bias. We \textbf{did not measure AI bias} in our data---that would
+require a controlled experiment with identical segments with and without an AI label, which
+WMT25 did not conduct. This is an honest limitation; the impact on our numbers is unknown
+but potentially mildly downward-biased on frontier-LLM segments.
+
+This is partially mitigated by the human-in-the-loop mode (\S\ref{sec:hitl}): when automatic
+metrics on a segment are high but the human score---possibly unfairly low due to AI
+bias---is low, the final $\text{AQI}_H = 0.70 \cdot \text{AQI}_{F7} + 0.30 \cdot \text{human}$
+still captures 70\,\% of the automatic signal and ends up closer to the true quality than
+the lone human score. Not a fix for AI bias, but an averaging of it with an independent
+automatic judgement.
+
+\subsection{Future work}
+
+\begin{enumerate}
+\item \textbf{QE-only AQI} for zero-shot reference-free deployment---a separate study
+  dedicated to QE metrics.
+\item \textbf{Per-domain calibration} instead of per-LP only---especially for production
+  scenarios with a known domain (legal, medical, marketing).
+\item \textbf{Continual learning} protocol: on a new MetricX-XXL/xCOMET release---automatic
+  recalibration of the formula on a rotating held-out corpus.
+\end{enumerate}

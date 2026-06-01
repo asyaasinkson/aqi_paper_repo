@@ -1,0 +1,22 @@
+/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/torch/cuda/__init__.py:61: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[device] mps  N_TRIALS=80  N_FOLDS=5  USE_ERROR_FEATS=1
+[load] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v3/embeddings.npz
+  X (3450, 3483)  y (3450,)  is_test_mask 0  lang_pairs 5
+  is_test mask empty -> stratified random 15% holdout (v2-compatible)
+  trainval 2932  test 518
+[optuna] 80 trials, 3-fold CV per trial
+[optuna] done in 69.6 min, best pearson 0.7809
+[best params] {'hidden': 1024, 'n_blocks': 4, 'dropout': 0.2897392308042608, 'lr': 0.002200901886426436, 'wd': 0.00043214914924246485, 'batch': 128}
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v3/best_params.json
+[final] 5-fold CV ensemble with best params
+  fold 1/5  val pearson 0.7802
+  fold 2/5  val pearson 0.7946
+  fold 3/5  val pearson 0.8028
+  fold 4/5  val pearson 0.7766
+  fold 5/5  val pearson 0.7664
+[test ensemble] {'pearson': 0.8028531074523926, 'spearman': 0.7992297420481583, 'kendall': 0.608248418808989, 'mae': 9.42455768585205, 'rmse': 12.68229866027832}
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v3/fold_models.pt
+[baseline ridge metrics-only] {'pearson': 0.5180906057357788, 'spearman': 0.5366177864849162, 'kendall': 0.3795513138293304, 'mae': 14.326263427734375, 'rmse': 18.19872283935547}
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v3/train_log.json
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v3/eval_scatter.png

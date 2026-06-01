@@ -1,0 +1,123 @@
+\section{Human-in-the-Loop}
+\label{sec:hitl}
+
+\subsection{Why human-in-the-loop}
+
+The final AQI index from \S\ref{sec:master} (F7-linear, default auto-only) achieves Pearson
+$\rho = 0.483$ and tier-agreement $46.5\%$ on 5-fold CV without any calibration. On our
+two-annotator dataset, humans themselves agree only moderately: the Pearson between the
+independent scores of the two annotators is $r = 0.467$, with tier-agreement $51.3\%$
+($n = 2850$ segments with two annotators and a full metric set). In other words, roughly
+\textbf{one segment out of two} falls into a zone where the auto-index systematically
+diverges from a human.
+
+For low-stakes scenarios (quick system ranking, post-editing prioritisation, A/B comparison)
+auto-only AQI is sufficient. But in high-stakes scenarios---legal translation, medical
+instructions, marketing with brand-critical adequacy---undetected disagreements carry
+\textbf{non-linear risk}: a single critical error in a production release can cost more than
+annotating a thousand additional segments. Human review is required precisely on these
+segments.
+
+The goal of this section is to derive a \textbf{single hybrid index} that blends one human
+score into the auto-only AQI, and to empirically select the single final weight of that
+blend. A precondition for this blend is that AQI lives on the same $[0, 100]$ scale as the
+human score: both terms must be directly comparable in magnitude, otherwise the linear
+combination is meaningless. The normalisation in \S\ref{sec:norm} ensures this---
+AQI and the human score are aligned on the same range and the same orientation
+(higher-is-better), so $(1-\alpha) \cdot \text{AQI} + \alpha \cdot \text{human}$ is a
+well-defined convex combination.
+
+\subsection{The hybrid index}
+
+In the Alconost production scenario a segment is usually scored by \textbf{one annotator}---this
+is the base case. When several annotators score a segment (as on the research WMT25 dataset,
+where there are two), we simply \textbf{average} their scores; nothing changes structurally.
+Accordingly, $\text{human}$ below is either the single annotator's score or the mean across
+annotators, on the native $[0, 100]$ scale.
+
+The hybrid index is a linear combination of the auto-only AQI and the human score:
+\begin{equation}
+\text{AQI}_H = (1 - \alpha) \cdot \text{AQI}_{F7} + \alpha \cdot \text{human}
+\label{eq:hybrid}
+\end{equation}
+where $\alpha$ is the weight of the human signal. The human score enters \textbf{as-is}: we
+deliberately do \emph{not} apply shrinkage toward any prior and do not normalise
+per-annotator. The reasoning is that automatic metrics have known blind spots, and a human
+who scores a segment low may well be correctly catching a defect the index missed---pulling
+them back toward a prior would treat the index as the arbiter of truth, contradicting the
+very reason we bring in a human. The blend still wins on average regardless: a high
+auto-index paired with an unfairly harsh human score reads better than the lone human score,
+and vice versa---but without us second-guessing the human via a prior. Dropping
+per-annotator $z$-normalisation is also practical: annotators often score whole chunks of
+text at once, and there is usually not enough data per annotator to reliably estimate their
+$\mu_i, \sigma_i$.
+
+\subsection{Choosing $\alpha$}
+
+Tuning $\alpha$ on the same human score that enters the formula would be circular. The
+validation is therefore \textbf{honest, on an independent annotator}: we blend in
+annotator-1's score and evaluate the result against the held-out annotator-2 score (which
+the formula never saw), then symmetrically blend in annotator-2 and evaluate against
+annotator-1, and average the two directions. The $\alpha$ sweep runs on the $n = 2850$
+segments with two independent annotators.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{rrrr}
+\toprule
+$\boldsymbol{\alpha}$ & \textbf{Pearson} & \textbf{Tier} & \textbf{MAE} \\
+\midrule
+$0.00$ (auto-only)         & $0.425$ & $40.1\%$ & $17.47$ \\
+$0.20$                     & $0.520$ & $44.7\%$ & $16.48$ \\
+$0.25$                     & $0.527$ & $46.3\%$ & $16.34$ \\
+$\mathbf{0.30}$ \textbf{(final)} & $\mathbf{0.529}$ & $47.1\%$ & $16.24$ \\
+$0.35$                     & $0.528$ & $48.0\%$ & $16.17$ \\
+$0.40$ ($= w_{\text{mx}}$) & $0.525$ & $48.9\%$ & $16.15$ \\
+$0.50$                     & $0.517$ & $50.5\%$ & $16.23$ \\
+$1.00$ (pure human)        & $0.467$ & $51.3\%$ & $18.80$ \\
+\bottomrule
+\end{tabular}
+\caption{Independent-annotator $\alpha$ sweep ($n = 2850$). The selection criterion is
+Pearson $\rho$ against the independent annotator: tier-agreement rises with $\alpha$
+trivially, because at high $\alpha$ the prediction simply copies the blended human's tier
+labels, whereas correlation against an \emph{independent} human is the honest signal.}
+\label{tab:alpha}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_4_2_alpha_sweep.png}
+\caption{Mean Pearson $\rho$ (independent-annotator validation) as a function of $\alpha$.
+The curve rises from auto-only ($\alpha = 0$, $\rho = 0.425$) to a flat optimum around
+$\alpha \approx 0.25\text{--}0.40$ peaking at $\alpha = 0.30$ ($\rho = 0.529$), then declines
+gently toward pure-human ($\rho = 0.467$).}
+\label{fig:alpha-sweep}
+\end{figure}
+
+The optimum is a \textbf{broad plateau} $\alpha \approx 0.25\text{--}0.40$ with argmax at
+$\alpha = 0.30$. The final $\alpha = 0.30$ lifts correlation from $\rho = 0.425$ to
+$\rho = 0.529$ ($+0.104$, ${\approx}24\%$ relative gain over auto-only). Notably, the
+plateau covers the MetricX-XXL weight in F7 ($w_{\text{mx}} = 0.40$): the human earns
+roughly the same trust as the strongest single metric---$\alpha = 0.40$ gives $\rho = 0.525$,
+statistically indistinguishable from the peak.
+
+\subsection{The final hybrid index}
+
+Combining the auto-only finalist from \S\ref{sec:master} with one human score and the final
+$\alpha = 0.30$ yields the final hybrid index with human-in-the-loop:
+\begin{align}
+\text{AQI}_H = &\; 0.70 \cdot \bigl[0.40 \cdot \text{mx100} \nonumber \\
+               &\quad + 0.30 \cdot \text{xc100} + 0.30 \cdot \text{bert100}\bigr] \nonumber \\
+               &\; + 0.30 \cdot \text{human}
+\end{align}
+
+Components:
+\begin{itemize}
+\item \textbf{Auto-only part}: $0.40 \cdot \text{mx100} + 0.30 \cdot \text{xc100} + 0.30
+  \cdot \text{bert100}$---the F7 finalist from \S\ref{sec:master} (linear or exp MetricX-XXL
+  normalisation), with weight $1 - \alpha = 0.70$.
+\item $\text{human}$: the single annotator's score on the native $[0, 100]$ scale (or the
+  mean across annotators, if there are several), with weight $\alpha = 0.30$. No shrinkage
+  and no per-annotator $z$-normalisation.
+\end{itemize}

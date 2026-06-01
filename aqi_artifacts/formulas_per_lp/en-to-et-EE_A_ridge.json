@@ -1,0 +1,117 @@
+{
+  "track": "A",
+  "regressor": "ridge",
+  "features": [
+    "bert_xxl_f1",
+    "chrf",
+    "cometkiwi_xxl",
+    "metricx_hybrid_xxl",
+    "ter",
+    "xcomet"
+  ],
+  "features_subset": "full",
+  "single_lp": "en->et_EE",
+  "transforms_applied": false,
+  "synth_augmented": false,
+  "synth_metrics_synthetic": false,
+  "lp_offsets": {
+    "en->et_EE": 0.0
+  },
+  "scaler_mean": [
+    0.7873001047078,
+    54.3933949377288,
+    0.8213305605947971,
+    7.019921875,
+    54.58340126899425,
+    0.6360208713511626
+  ],
+  "scaler_scale": [
+    0.059733234089413,
+    12.063334242493527,
+    0.07802198164366364,
+    2.718495829309769,
+    16.197143333980925,
+    0.14492962752018196
+  ],
+  "intercept_full_fit": 54.7225,
+  "intercept_boot_median": 54.75833333333327,
+  "intercept_ci_low": 53.00847916666667,
+  "intercept_ci_high": 56.42693749999996,
+  "coefficients_full_fit": {
+    "bert_xxl_f1": 4.350262464958036,
+    "chrf": 2.2142716956224273,
+    "cometkiwi_xxl": 1.6076386540488314,
+    "metricx_hybrid_xxl": -4.099276925510621,
+    "ter": -2.1207716365600953,
+    "xcomet": 2.9107367448215022
+  },
+  "coefficients": {
+    "bert_xxl_f1": 4.659116102878305,
+    "chrf": 1.98900069550441,
+    "cometkiwi_xxl": 1.5489709342301186,
+    "metricx_hybrid_xxl": -4.188055589337399,
+    "ter": -1.9584110935121606,
+    "xcomet": 2.903834166618618
+  },
+  "ci_low": {
+    "bert_xxl_f1": 2.860624572870246,
+    "chrf": -3.3950402021463617,
+    "cometkiwi_xxl": -0.20145236074419356,
+    "metricx_hybrid_xxl": -6.0087260259656805,
+    "ter": -4.271710173998557,
+    "xcomet": 1.2372046321946069
+  },
+  "ci_high": {
+    "bert_xxl_f1": 11.655153297119142,
+    "chrf": 4.1172281779525335,
+    "cometkiwi_xxl": 2.9906501681342648,
+    "metricx_hybrid_xxl": -2.3861368360069357,
+    "ter": 2.0488477031507086,
+    "xcomet": 4.638221051573074
+  },
+  "ci_width": {
+    "bert_xxl_f1": 8.794528724248895,
+    "chrf": 7.512268380098895,
+    "cometkiwi_xxl": 3.192102528878458,
+    "metricx_hybrid_xxl": 3.622589189958745,
+    "ter": 6.320557877149265,
+    "xcomet": 3.4010164193784673
+  },
+  "sign_flip_rate": {
+    "bert_xxl_f1": 0.0,
+    "chrf": 0.209,
+    "cometkiwi_xxl": 0.039,
+    "metricx_hybrid_xxl": 0.0,
+    "ter": 0.117,
+    "xcomet": 0.004
+  },
+  "drop_rate": {
+    "bert_xxl_f1": 0.0,
+    "chrf": 0.0,
+    "cometkiwi_xxl": 0.0,
+    "metricx_hybrid_xxl": 0.0,
+    "ter": 0.0,
+    "xcomet": 0.0
+  },
+  "test_metrics": {
+    "spearman": 0.5663109330051629,
+    "mae": 17.198574411440067,
+    "rmse": 22.05222203454214,
+    "tier_agreement": 0.62,
+    "n": 200,
+    "major_auc": 0.7118526242613833
+  },
+  "test_metrics_per_lp": {
+    "en->et_EE": {
+      "spearman": 0.5663109330051629,
+      "mae": 17.198574411440067,
+      "rmse": 22.05222203454214,
+      "tier_agreement": 0.62,
+      "n": 200
+    }
+  },
+  "formula_string": "AQI_residual = +54.7583 +4.6591*z(bert_xxl_f1) +1.9890*z(chrf) +1.5490*z(cometkiwi_xxl) -4.1881*z(metricx_hybrid_xxl) -1.9584*z(ter) +2.9038*z(xcomet)  +  LP_offset(lp)",
+  "n_train": 600,
+  "n_test": 200,
+  "n_boot": 1000
+}

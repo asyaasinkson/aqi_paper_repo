@@ -1,0 +1,472 @@
+\section{Dataset, Human Ceiling, Metric Audit}
+\label{sec:dataset-ceiling}
+
+\subsection{Dataset}
+\label{sec:dataset}
+
+All experiments in this paper rely on the unified wide-CSV
+\texttt{data/wmt25-all-segments-unified.csv}, aggregated primarily from the public artefacts
+of \textbf{WMT25 General MT} \citep{kocmi2025wmt25}. The corpus consists of \textbf{3{,}450}
+``segment--system'' records; each record corresponds to a unique translation produced by one
+of \textbf{40} MT systems for one of \textbf{251} unique source segments in our slice.
+Coverage by the six automatic metrics is 100\%; MQM annotation is present on \textbf{2{,}850}
+segments (82.6\%); double independent annotation (by two different annotators) is present on
+\textbf{2{,}391} segments (69.3\%). In total the corpus was annotated by \textbf{34} unique
+annotators across the four MQM-enabled LPs. \textbf{Important caveat:} the en$\rightarrow$es
+segments ($n = 600$) are drawn from an earlier WMT release, not from WMT25 General MT, and
+were collected under a different annotation protocol (multi-annotator averaging instead of
+pairwise double annotation, no individual annotator identifiers, and no MQM). This explains
+why en$\rightarrow$es is the pair that falls out of several of the statistics below; we
+separate it out wherever the protocol difference affects the result.
+
+\paragraph{Language pairs.} The corpus contains \textbf{five} language pairs:
+\texttt{cs$\rightarrow$de}, \texttt{en$\rightarrow$cs}, \texttt{en$\rightarrow$es},
+\texttt{en$\rightarrow$et}, and \texttt{en$\rightarrow$ru}. The distribution by LP,
+including the number of segment-system pairs, unique source segments, MT systems,
+annotators, and mean human score, is given in Table~\ref{tab:lp}. The \texttt{en$\rightarrow$es}
+pair stands out in annotation protocol: instead of pairwise double annotation, it uses
+\textbf{multi-annotation averaging}---each segment is annotated 1--14 times
+(mean $\approx 4.25$), individual annotator identifiers are not preserved, and the final
+score is obtained by averaging. MQM annotations for \texttt{en$\rightarrow$es} are absent.
+For these reasons this LP is excluded from the inter-annotator statistics in
+\S\ref{sec:ceiling} and from all computations that require a penalty or pairwise
+comparison, but it is used in \S\ref{sec:formula} to cover the reference-free scenario and
+to audit the aggregated ground truth.
+
+\begin{table*}[t]
+\centering
+\small
+\begin{tabular}{lrrrrrrl}
+\toprule
+\textbf{LP} & \textbf{seg.-sys.} & \textbf{unique segs.} & \textbf{systems} & \textbf{annot.} & \textbf{mean} & \textbf{std} & \textbf{MQM} \\
+\midrule
+cs$\rightarrow$de\_DE   &   600 &  30 & 21 & 10            & 79.04 & 18.58 & yes \\
+en$\rightarrow$cs\_CZ   & 1{,}050 &  53 & 20 & 11            & 76.86 & 15.97 & yes \\
+en$\rightarrow$es       &   600 & 102 & 14 & 1--14$^\dagger$ & 90.67 & 14.37 & no  \\
+en$\rightarrow$et\_EE   &   600 &  33 & 19 &  8            & 54.72 & 21.87 & yes \\
+en$\rightarrow$ru\_RU   &   600 &  33 & 19 &  5            & 75.25 & 20.08 & yes \\
+\midrule
+\textbf{Total}          & \textbf{3{,}450} & \textbf{251} & \textbf{40} & \textbf{34} & \textbf{75.51} & \textbf{21.08} & \textbf{2{,}850} \\
+\bottomrule
+\end{tabular}
+\caption{Dataset composition by language pair. The unique-source-text counts reflect our
+3{,}450-segment slice after filtering and stratification; the full WMT25 corpus contains
+substantially more unique segments. The ``annot.'' column gives the number of unique
+individual annotators per LP. $^\dagger$ en$\rightarrow$es uses a different annotation
+protocol: 1--14 annotations per segment (mean $\approx 4.25$, median $= 1$; 153 segments
+with 10 annotations, 45 with 8, 20 with 5 etc.), aggregated into a single mean score without
+preserving individual annotator identifiers.}
+\label{tab:lp}
+\end{table*}
+
+\paragraph{Domains.} Segment sources fall into three broad classes: \emph{literary}---1{,}444
+rows (41.9\%), \emph{news}---1{,}406 (40.8\%), and \emph{unknown} (en$\rightarrow$es, no
+domain label)---600 (17.4\%). The full WMT25 humeval collection, which extends beyond our
+3{,}450-segment AQI slice, also contains \emph{dialogue}, \emph{edu}, \emph{social} and
+\emph{speech}; the last is the hardest domain (mean score 66.45, error rate 85.1\%). Our
+slice is biased toward literary $+$ news; this limitation is discussed in
+\S\ref{sec:discussion}.
+
+\paragraph{MT systems.} The 40 systems span four families: frontier LLMs (Claude-4, GPT-4.1,
+Gemini-2.5-Pro, DeepSeek-V3, Mistral-Medium), open LLMs (Llama, Qwen, Gemma, Aya),
+MT-specialised models (CommandA-MT, EuroLLM, TowerPlus, NLLB), and academic / industrial
+WMT25 submissions. The crossing of systems with LPs is partial: 14 systems on
+en$\rightarrow$es (minimum) and 21 on cs$\rightarrow$de (maximum).
+
+\paragraph{Annotation protocol.} For each segment-system translation an annotator assigns a
+\textbf{holistic score} on the $0\text{--}100$ scale ($0$---meaningless text, $100$---perfect
+translation) and annotates \textbf{MQM errors} as a list of span objects of the form
+\texttt{\{start\_i, end\_i, severity\}}, where \texttt{severity}~$\in \{\text{minor},
+\text{major}\}$. The per-annotator \textbf{MQM penalty} is computed by the additive formula
+$P_a = |E_a^{\text{minor}}| \cdot 1 + |E_a^{\text{major}}| \cdot 5$; the segment-level
+\texttt{mqm\_penalty} is the mean over the two annotators ($P = (P_1 + P_2)/2$), and the
+segment-level \texttt{score} is likewise the mean of the two scores. Tier boundaries follow
+the industry MQM convention: \textbf{Good} for $\text{score} \geq 85$, \textbf{Medium} for
+$60 \leq \text{score} < 85$, \textbf{Bad} for $\text{score} < 60$; the empirical shares are
+43.0\%, 35.0\%, 22.0\%.
+
+\paragraph{Splits.} The main corpus (3{,}450 rows) is used for formula calibration and ML
+baseline training. The held-out test consists of \textbf{583 segments} (originally 600,
+17 rows fall out due to NaN in one of the metrics)---the final comparison in
+\S\ref{sec:formula} is run on it. For ML baselines we use \textbf{5-fold KFold} with
+\texttt{shuffle=True, random\_state=42}---the standard cross-validation procedure that
+randomly splits the corpus into five equal parts; the model is trained on four and evaluated
+on the fifth, repeated 5 times with different test folds, and the metrics are then averaged.
+This gives a more stable estimate than a single train/test split and prevents a single lucky
+partition from distorting the result. The split is performed without group-split by
+\texttt{doc\_id} (group-split on 600 segments in an LP gives folds that are too unstable).
+All MQM-dependent ML targets (penalty regression, has-major binary, severity 3-class) are
+computed on 2{,}504 segments after excluding en$\rightarrow$es and NaN rows; the ceiling
+statistics in \S\ref{sec:ceiling} are computed on the 2{,}391 double-annotated segments.
+
+\subsubsection*{Position in the WMT25 data hierarchy}
+
+We work not with the full WMT25 annotation but with a balanced \textbf{3{,}450-segment slice}:
+for each LP we selected segments with paired annotation (or a multi-annotator pool in the
+case of en$\rightarrow$es) and full coverage by the six automatic metrics. The size limit
+is driven primarily by the cost of running the learned metrics (MetricX-XXL, xCOMET,
+COMETKiwi) at scale; additionally we needed exactly double-annotated segments to estimate
+the agreement ceiling in \S\ref{sec:ceiling}. All numbers in \S\ref{sec:ceiling} and
+\S\ref{sec:audit} refer to this slice; extrapolation to wider WMT25 subsets is discussed in
+\S\ref{sec:discussion}.
+
+\subsection{The human ceiling}
+\label{sec:ceiling}
+
+Any automatic metric calibrated against human assessment is bounded above by the agreement
+between humans themselves. In this subsection we quantify this ceiling at three levels---overall
+score, MQM annotation, and binary error presence---and establish the theoretical upper bound
+for AQI tier-agreement.
+
+\subsubsection{Pairwise score agreement}
+
+On the subcorpus of $n = 2{,}391$ double-annotated segments we compute pairwise statistics
+between two independent scores \texttt{score\_annotator1} and \texttt{score\_annotator2}.
+Pearson correlation $r = \mathbf{0.425}$; Spearman $\rho = 0.417$. This is a \textbf{moderate}
+dependence: two humans, evaluating the same translation under identical instructions,
+diverge substantially. The distribution of absolute difference $|\Delta| = |s_1 - s_2|$
+yields \textbf{mean $|\Delta| = 20.24$} points, \textbf{median $|\Delta| = 15.00$},
+$\text{std} = 18.25$, maximum 97 points (extreme cases are examined below).
+
+The share of segments scored within fixed thresholds gives a cumulative picture of
+agreement: $\pm 5$: 22.8\%; $\pm 10$: 39.7\%; $\pm 15$: 51.4\%; $\pm 20$: 61.3\%;
+$\pm 25$: 70.6\%; $\pm 30$: 77.6\%; $\pm 40$: 86.9\%; $\pm 50$: 93.0\%.
+
+Strict agreement ($\pm 5$ points) holds in only \textbf{22.8\%} of segments; agreement
+within one tier-band---approximately $\pm 20$ points on a scale with tier widths
+25/15/60---is reached on \textbf{61.3\%}. Thus in \textbf{38.7\%} of cases two annotators
+disagree by \emph{more than one tier}. This is the empirical upper bound against which we
+compare AQI tier-match in \S\ref{sec:formula}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_2_2_interannotator_scatter.png}
+\caption{Scatter of scores from two independent annotators on $n = 2{,}391$ segments. The
+green zone denotes Good $\times$ Good, yellow Medium $\times$ Medium, red Bad $\times$ Bad.
+The characteristic ``cloud'' with density along the diagonal but with a substantial fraction
+of off-diagonal points is visible: in $38.7\,\%$ of cases the annotators disagree by more
+than one tier-band.}
+\label{fig:annot-scatter}
+\end{figure}
+
+Agreement breaks down highly unevenly by LP: \texttt{en$\rightarrow$et} yields
+$r = 0.598$ (a bimodal quality distribution---translations are either good or clearly
+broken), \texttt{cs$\rightarrow$de} $r = 0.337$, \texttt{en$\rightarrow$cs} $r = 0.304$,
+and \texttt{en$\rightarrow$ru}---catastrophic $r = 0.113$, essentially noise. This spread
+motivates the per-LP offsets discussed in \S\ref{sec:formula}.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_2_4_perlp_pearson.png}
+\caption{Inter-annotator Pearson $r$ per language pair. Green bars---$r \geq 0.4$
+(acceptable agreement), yellow---borderline, red---$r < 0.25$ (essentially noise). The
+dashed line marks the global $r = 0.425$. The five-fold gap between en$\rightarrow$et
+($r = 0.598$) and en$\rightarrow$ru ($r = 0.113$) reflects different semantic difficulty
+across LPs and annotator subjectivity.}
+\label{fig:perlp-pearson}
+\end{figure}
+
+\subsubsection{MQM penalty agreement: lower than the score}
+
+Agreement on MQM annotation is systematically \emph{worse} than on the holistic score: on
+the same subcorpus $n = 2{,}391$, Pearson between the two annotators on MQM penalty is
+$r = 0.279$ (vs.\ $r = 0.467$ on the holistic score), and the share of segments with
+matching binary error presence is 70.5\%. The reason is that MQM requires three
+independent decisions per error (presence, localisation, severity), and noise at each step
+degrades agreement multiplicatively. Throughout the rest of the paper we use \textbf{holistic
+human score} as ground truth and refer to MQM only where explicitly noted; the formal
+choice of MQM-penalty aggregate is not relevant to the final AQI formulas.
+
+\subsubsection{Case studies: extreme disagreements}
+
+To illustrate the nature of the noise we selected from the 2{,}391 double-annotated segments
+three cases with an extreme gap \textbf{in the holistic human score} between the two
+annotators ($|\Delta s| \geq 84$ points across different LPs). These are not data outliers
+but legitimate borderline cases where annotators saw the same translation differently.
+
+\paragraph{Case 1---en$\rightarrow$ru, literary, system Algharb.} Score: $s_1 = 0$,
+$s_2 = 97$, $|\Delta| = 97$. MetricX-XXL $= 4.34$, xCOMET $= 0.577$, chrF $= 41.7$.
+Annotator 1 marked eight minor spans (mostly zero-length---punctuation, quotes, the choice
+of quotation styles) and gave a score of \textbf{0}. Annotator 2 found no errors and gave
+\textbf{97}. The translation is essentially correct and reasonably fluent; the disagreement
+is fully explained by \textbf{threshold strictness toward style}: one annotator perceives
+the dialogue formatting via guillemet quotes instead of em-dashes as a series of microerrors,
+the other as acceptable variation. This class of disagreement shows that a score of 0 does
+not always mean ``bad translation''---it can mean ``strict annotator on a stylistically
+neutral segment''.
+
+\paragraph{Case 2---cs$\rightarrow$de, news, system CommandA.} Score: $s_1 = 7$,
+$s_2 = 95$, $|\Delta| = 88$. MetricX-XXL $= 5.69$, xCOMET $= 0.465$, chrF $= 62.2$. The
+translation contains four terminology errors at once: \emph{hadec} (a mineralogy term,
+``serpentinite'') is rendered as \emph{Schlangenstein} (a literal calque);
+\emph{kuři\v{c}ka Smejkalova} (a plant species, ``Smejkal's mouse-ear chickweed'') is
+rendered as the non-existent \emph{Smejkal-Schlangenkornblume}; and \emph{ku\v{r}átka
+n\v{e}\v{z}ná} (a mushroom species) is left untranslated. Annotator 1 marked four major
+spans and one minor and gave \textbf{7}, capturing a catastrophic terminology failure.
+Annotator 2 marked one minor (the same terminology error by localisation) and gave
+\textbf{95}, evidently lacking the domain knowledge to evaluate mineralogical and botanical
+accuracy. MetricX-XXL $= 5.69$ (above our has-major threshold $= 4.79$) correctly signals
+the presence of a major error---that is, the automatic metric is \emph{more accurate} in
+recognising the defect than the second annotator. The case illustrates
+\textbf{domain-expertise asymmetry} as a source of noise.
+
+\paragraph{Case 3---en$\rightarrow$cs, literary, system GemTrans.} Score: $s_1 = 93$,
+$s_2 = 9$, $|\Delta| = 84$. MetricX-XXL $= 2.62$, xCOMET $= 0.811$, chrF $= 49.2$.
+Annotator 1 found no errors and gave \textbf{93}; both MetricX-XXL ($2.62$) and xCOMET
+($0.811$) agree---the translation is good. Annotator 2 marked six spans (two major, four
+minor) and gave \textbf{9}. Analysis of the spans shows that this annotator penalises
+\textbf{literal vs.\ creative translation}: ``leaned back'' rendered as a normative literal
+translation is judged as major; paraphrasing instead of literal transfer of conversational
+interjections is judged as minor. This class of disagreement is \textbf{stylistic purism of
+a single annotator} not backed by an objective translation defect---here it is not the
+metric that penalises creative translation but the human, diverging from both automatic
+metrics and the second annotator.
+
+Three cases represent three qualitatively different sources of disagreement---\textbf{stylistic
+strictness}, \textbf{domain-expertise asymmetry}, and \textbf{literal vs.\ creative
+translation}---and confirm that a substantial share of disagreements does not reduce to
+``one is right, the other is wrong''. This is structural noise of the task, which AQI must
+carry rather than try to resolve.
+
+\subsubsection{Implication for AQI}
+
+The empirics above imply a hard \textbf{theoretical ceiling} on tier-agreement of any
+automatic metric with the mean-aggregated human annotation. Modelling the noise as
+$s_2 = s_1 + \mathcal{N}(0, \sigma^2)$ with $\sigma \approx 22$ (derived from
+$\text{mean }|\Delta| = 20.24$) and tier boundaries at $60, 85$, we obtain
+$\mathbb{P}[\text{tier}(s_1) = \text{tier}(s_2)] \approx \mathbf{0.65\text{--}0.70}$. This is
+the \textbf{upper bound}: even an ideal oracle that exactly reproduces the score of one
+annotator disagrees with the paired annotator on tier in 30--35\% of cases. The final F1
+AQI-Core reaches 63.7\% tier-match (\S\ref{sec:formula})---within \textbf{2 pp} of the
+ceiling. Any metric that demonstrates substantially higher numbers on comparable corpora is
+either overfitted to a specific sample or suffers from label leakage. This statement
+pre-emptively answers the standard reviewer critique of ``why not 100\%?'': in a task with
+inter-annotator $r = 0.425$, expecting 100\% is metrically incorrect.
+
+\subsection{Audit of six metrics}
+\label{sec:audit}
+
+All six metrics from \S\ref{sec:metrics-families}---chrF, TER, BERTScore F1, COMETKiwi-XXL,
+MetricX-XXL (reference-based) and xCOMET-XXL---are computed on the full corpus of 3{,}450
+segment-system pairs. The audit aims to establish (i) which metrics correlate most strongly
+with human score, (ii) which of them carry overlapping signal and are therefore redundant in
+a linear combination, and (iii) which single metric best detects the presence of a major
+error.
+
+\subsubsection{Correlation with human score and AUC for major-error detection}
+
+Table~\ref{tab:per-metric} gives the segment-level Spearman $\rho$ of the metrics against
+the mean-aggregated score ($n = 3{,}450$) and AUC for the binary task of detecting
+``$\geq 1$ major-error in MQM'' (on 2{,}504 segments with MQM).
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Metric} & $\boldsymbol{\rho}$ \textbf{score} & $\boldsymbol{\rho}$ \textbf{MQM} & \textbf{AUC major} \\
+\midrule
+\textbf{MetricX-XXL}  & $\mathbf{-0.485}$ & $+0.391$ & $\mathbf{0.675}$ \\
+xCOMET-XXL            & $+0.413$          & $-0.357$ & $0.658$ \\
+BERTScore F1          & $+0.406$          & $-0.180$ & $0.599$ \\
+TER                   & $-0.333$          & $+0.137$ & $0.583$ \\
+chrF                  & $+0.352$          & $-0.127$ & $0.573$ \\
+COMETKiwi-XXL         & $+0.084$          & $-0.062$ & $0.546$ \\
+\bottomrule
+\end{tabular}
+\caption{Per-metric correlations and AUC. Signs follow the scale direction: MetricX-XXL and
+TER are lower-is-better, the others higher-is-better.}
+\label{tab:per-metric}
+\end{table}
+
+\textbf{MetricX-XXL} is the only metric whose $|\rho|$ against humans ($0.485$) exceeds the
+inter-annotator $r = 0.425$. That is, the metric agrees with the human score \emph{more
+strongly than two humans agree with each other}, and this is not a chance artefact---it is
+reproducible at $p < 10^{-200}$. The worst is \textbf{COMETKiwi-XXL} with $\rho = 0.084$,
+effectively zero signal. The explanation is a \textbf{calibration mismatch}: the COMETKiwi
+model was trained mainly on the news domain of WMT-17--22, whereas 41.9\% of our corpus is
+literary and a substantial share is speech-like dialogue. The calibration does not transfer:
+COMETKiwi yields a compressed range of scores on out-of-domain segments, and the linear
+correlation with humans collapses. The AUC for major-detection follows the same order:
+MetricX-XXL $= 0.675$, xCOMET $= 0.658$, BERTScore $= 0.599$, TER $= 0.583$, chrF $= 0.573$,
+COMETKiwi $= 0.546$ (close to chance).
+
+\subsubsection{Pairwise redundancy}
+
+The Spearman matrix between the six metrics (Table~\ref{tab:pairwise}) reveals three nearly
+collinear pairs within the surface family.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & BERT & chrF & CK & MX & TER & xCOM \\
+\midrule
+BERT  &  ---   & $+0.86$ & $+0.23$ & $-0.50$ & $-0.80$ & $+0.43$ \\
+chrF  & $+0.86$ & ---    & $+0.17$ & $-0.34$ & $-0.85$ & $+0.29$ \\
+CK    & $+0.23$ & $+0.17$ & ---    & $-0.28$ & $-0.11$ & $+0.44$ \\
+MX    & $-0.50$ & $-0.34$ & $-0.28$ & ---    & $+0.29$ & $-0.70$ \\
+TER   & $-0.80$ & $-0.85$ & $-0.11$ & $+0.29$ & ---    & $-0.26$ \\
+xCOM  & $+0.43$ & $+0.29$ & $+0.44$ & $-0.70$ & $-0.26$ & ---    \\
+\bottomrule
+\end{tabular}
+\caption{Spearman $\rho$ between the six metrics. $n = 3{,}450$. Signs reflect aligned scale
+directions. \textbf{MX}~$=$ MetricX-XXL, \textbf{CK}~$=$ COMETKiwi, \textbf{xCOM}~$=$
+xCOMET-XXL.}
+\label{tab:pairwise}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_2_3_metric_heatmap.png}
+\caption{Pairwise Spearman $\rho$ between the six automatic metrics on $n = 3{,}450$. Three
+collinear clusters are visible: the surface family (BERT/chrF/TER) with $|\rho| \geq 0.80$;
+the neural family (MetricX/xCOMET) with $|\rho| = 0.70$; and the outlier COMETKiwi with
+near-zero connections to the surface family.}
+\label{fig:heatmap}
+\end{figure}
+
+The three strongest within-family connections are \textbf{chrF $\leftrightarrow$ BERTScore
+F1} ($|\rho| = 0.855$), \textbf{chrF $\leftrightarrow$ TER} ($|\rho| = 0.852$), and
+\textbf{BERTScore F1 $\leftrightarrow$ TER} ($|\rho| = 0.803$). All three metrics measure
+different projections of the \emph{same reference-overlap signal}: chrF at the level of
+character $n$-grams, BERTScore at the level of token embedding similarity, TER at the level
+of edit distance. Their triplet is nearly triple-redundant: the VIF estimate for any pair
+from the three exceeds 5, which in linear regression creates multicollinearity and
+instability of weights. Including all three in a single composite formula is equivalent to
+\emph{triple counting} of the same signal at the expense of the weight budget; zeroing two
+of three (while keeping one surface baseline for interpretability) is the correct solution,
+which is also what the grid search in \S\ref{sec:formula} converges to.
+
+Between families the picture is different. \textbf{MetricX-XXL $\leftrightarrow$ xCOMET}
+yields $|\rho| = 0.699$---a noticeable connection (both are neural metrics), but not
+collinearity: $\approx 50\%$ of each metric's variance is not explained by the other.
+\textbf{COMETKiwi} falls outside all clusters: its maximum connection is with xCOMET
+($\rho = 0.438$), its minimum with TER ($\rho = -0.107$). This is consistent with its low
+correlation with human score: COMETKiwi carries neither the surface signal (like
+chrF/BERT/TER) nor a strong semantic one (like MetricX/xCOMET), and on our domain produces a
+high-variance, low-informative output. The effective number of independent signals in the
+inventory is approximately \textbf{four}: MetricX-XXL, xCOMET, a surface baseline (one
+representative of chrF/BERT/TER), and MQM.
+
+\subsubsection{Implications for building the composite}
+
+The audit establishes three facts that motivate the closed form of AQI in
+\S\ref{sec:formula}: (i) no single metric exceeds $|\rho| = 0.5$ against human score, and
+even the best (MetricX-XXL) only touches the inter-annotator $r = 0.425$---a combination is
+necessary; (ii) three of six metrics (chrF, BERTScore, TER) are nearly triple-redundant and
+carry no independent signal; (iii) COMETKiwi on multi-domain WMT25 yields almost zero signal
+due to calibration mismatch and should receive zero weight in any linear combination trained
+on this corpus. These conclusions directly anticipate the weight structure of the final
+composite AQI index.
+
+\subsection{Normalising metrics to a common scale}
+\label{sec:norm}
+
+The six metrics live on different scales and have different orientations: chrF is in
+$[0, 100]$ higher-is-better, TER in $[0, +\infty)$ lower-is-better, BERTScore F1, xCOMET-XXL,
+and COMETKiwi-XXL in $[0, 1]$ higher-is-better, while MetricX-XXL is in $[0, 25]$
+\emph{lower-is-better} (it is an error score, not a quality score). To combine them in a
+linear sum we map each to a unified $[0, 100]$ scale, higher-is-better. For most metrics the
+normalisation is trivial---scaling and/or inversion:
+
+\begin{verbatim}
+xc100      = xCOMET-XXL    * 100
+bert100    = BERTScore F1  * 100
+chrf100    = chrF
+ter_inv100 = clip(1 - TER/100, 0, 1) * 100
+ck100      = COMETKiwi-XXL * 100
+\end{verbatim}
+
+For \textbf{MetricX-XXL} the choice of normalisation is non-trivial. The MetricX-XXL scale is
+an error count, and ``quality'' does not move linearly from 0 to 25: the gap between
+$\text{MetricX-XXL} = 1$ and $\text{MetricX-XXL} = 5$ feels sharper than between 15 and 19.
+We therefore consider \textbf{two alternative normalisations}:
+\begin{align*}
+\text{mx\_lin} &= \mathrm{clip}\!\left(1 - \tfrac{\text{MetricX-XXL}}{25},\, 0,\, 1\right) \cdot 100 \\
+\text{mx\_exp} &= e^{-\text{MetricX-XXL}/3} \cdot 100
+\end{align*}
+
+\subsubsection{Linear normalisation rationale}
+
+$\text{mx\_lin}$ is a monotone transformation without free parameters, preserving ranks and
+relative distances. Advantages: (1) \emph{scale-preserving}---each additional unit of error
+lowers the score by 4 points, a transparent scale correspondence; (2) \emph{tier-friendly}---the
+mx\_lin distribution covers $[16, 99]$, which aligns well with the 60/85 tier boundaries;
+(3) \emph{no hyperparameter}---the constant 25 is chosen as a practical upper bound on
+MetricX-XXL beyond which quality is unambiguously unusable. Disadvantage: the model assumes
+\emph{linear utility} of MetricX-XXL as a function of errors, which does not fully reflect
+production perception.
+
+\subsubsection{Exponential normalisation rationale}
+
+$\text{mx\_exp}$ applies a non-linear penalty: segments with few errors
+($\text{MetricX-XXL} \approx 0\text{--}2$) map to the upper range $[51, 100]$, mid-error
+segments ($5\text{--}10$) drop sharply to $[4, 19]$, high-error segments ($> 12$) effectively
+to zero. This reflects the \textbf{non-linear nature of perceived quality}: the gap between
+``almost flawless'' and ``minor errors'' is qualitatively smaller than the gap between
+``minor errors'' and ``many errors''. The constant $\tau = 3$ is chosen so that a median
+``acceptable'' translation ($\text{MetricX-XXL} \approx 2$) gets a score $\approx 51$---at
+the lower edge of the Medium tier. Advantages: (1) \emph{perception-aligned}---the
+progressive penalty matches the reading experience; (2) \emph{discriminative on the low
+end}---bad segments map reliably into the Bad zone. Disadvantages: (1) compression at the top
+of the scale ($\text{mx\_exp} \in [80, 100]$ corresponds to $\text{MetricX-XXL} \in [0,
+0.67]$, a narrow band in which excellent and good translations are hard to separate);
+(2) high MAE when combined linearly with metrics that have a different central tendency.
+
+\subsubsection{Empirical comparison of lin vs.\ exp at the single-metric level}
+
+Before plugging the normalised metric into the composite AQI (\S\ref{sec:formula}) it is
+worth checking that the normalisation itself does not throw away the signal already present
+in raw MetricX-XXL against the human score. The anchor is the correlation of the negated raw
+MetricX-XXL with the human score.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Form} & \textbf{Pearson} & \textbf{Spearman} & \textbf{Tier 85/60} \\
+\midrule
+$-$mx (anchor)      & $0.4500$ & $0.4851$ & --- \\
+\textbf{mx\_lin}    & $\mathbf{0.4500}$ & $\mathbf{0.4851}$ & $\mathbf{50.0\%}$ \\
+$\text{mx\_exp}(\tau = 3)$ & $0.4383$ & $0.4851$ & $23.2\%$ \\
+\bottomrule
+\end{tabular}
+\caption{Single-metric MetricX-XXL normalisations against the human score, $n = 3{,}450$.
+Sanity check before plugging into the composite AQI.}
+\label{tab:norm-single}
+\end{table}
+
+The picture:
+\begin{itemize}
+\item \textbf{Spearman is identical} across the three forms ($0.4851$). Spearman is computed
+  on ranks, and any monotone function preserves the order of observations.
+\item \textbf{Pearson under mx\_lin equals the anchor exactly} ($0.4500$). mx\_lin is an
+  affine transform of raw MetricX-XXL, and Pearson is invariant under affine transforms.
+\item \textbf{Pearson under mx\_exp($\tau = 3$) is 0.012 lower} ($0.4383$). The relationship
+  (mx\_exp, human) becomes non-linear, and Pearson---a measure of linearity---drops.
+\item \textbf{Tier-agreement} under mx\_exp is dramatically worse ($23.2\%$ vs.\ $50.0\%$):
+  the curve $e^{-\text{mx}/3}$ compresses most segments into the lower part of the scale,
+  and most of them fall into the Bad zone under the 60/85 tier boundaries.
+\end{itemize}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_2_4_3_mx_norm_shapes.png}
+\caption{Three MetricX-XXL normalisation curves on $x \in [0, 25]$, $y \in [0, 100]$.
+Dashed grey---raw MetricX-XXL shown as an affine remap so that it shares the $y$ axis with
+the two normalised forms (it coincides with mx\_lin). Blue---mx\_lin. Yellow---mx\_exp($\tau
+= 3$). Bands mark tier zones (red $< 60$, yellow 60--85, green $\geq 85$).}
+\label{fig:norm-shapes}
+\end{figure}
+
+We also tried non-linear normalisations with more free parameters (a $\tau$ sweep for exp;
+a 2-parameter sigmoid; a 4-parameter piecewise-linear), fitting them under 5-fold CV. None
+gave a meaningful Pearson gain over mx\_lin under honest cross-validated evaluation: exp
+catches up with linear only at large $\tau$, at which the shape is already visually close to
+a straight line, and sigmoid and piecewise add free parameters without robust improvement.
+We therefore keep the two canonical forms---mx\_lin and mx\_exp($\tau = 3$)---as the AQI
+finalists in \S\ref{sec:formula}.

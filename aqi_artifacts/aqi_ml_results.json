@@ -1,0 +1,123 @@
+{
+  "dataset": {
+    "n_rows": 3450,
+    "features": [
+      "bert_xxl_f1",
+      "chrf",
+      "cometkiwi_xxl",
+      "metricx_hybrid_xxl",
+      "ter",
+      "xcomet"
+    ],
+    "imputation": "column mean",
+    "mqm_missing_handling": "kept (target is `score`, present for all rows)"
+  },
+  "step1_linear": {
+    "weights": [
+      {
+        "metric": "bert_xxl_f1",
+        "linreg_raw_coef": 9.96931694169244,
+        "linreg_sign": "+ higher=better",
+        "linreg_norm_weight_pct": 4.267
+      },
+      {
+        "metric": "chrf",
+        "linreg_raw_coef": 0.08629341392212657,
+        "linreg_sign": "+ higher=better",
+        "linreg_norm_weight_pct": 7.751
+      },
+      {
+        "metric": "cometkiwi_xxl",
+        "linreg_raw_coef": -20.248238563828078,
+        "linreg_sign": "- lower=better",
+        "linreg_norm_weight_pct": 15.796
+      },
+      {
+        "metric": "metricx_hybrid_xxl",
+        "linreg_raw_coef": -2.321546848804145,
+        "linreg_sign": "- lower=better",
+        "linreg_norm_weight_pct": 38.65
+      },
+      {
+        "metric": "ter",
+        "linreg_raw_coef": -0.08053533863579374,
+        "linreg_sign": "- lower=better",
+        "linreg_norm_weight_pct": 9.598
+      },
+      {
+        "metric": "xcomet",
+        "linreg_raw_coef": 23.764919329958335,
+        "linreg_sign": "+ higher=better",
+        "linreg_norm_weight_pct": 23.939
+      }
+    ],
+    "cv_mae": 14.452030554751143,
+    "cv_rmse": 18.203248872954717
+  },
+  "step1_rf": {
+    "importances_pct": {
+      "bert_xxl_f1": 12.717,
+      "chrf": 14.152,
+      "cometkiwi_xxl": 14.076,
+      "metricx_hybrid_xxl": 33.684,
+      "ter": 12.325,
+      "xcomet": 13.046
+    },
+    "cv_mae": 13.778683062252199,
+    "cv_rmse": 17.525500104664584
+  },
+  "step2_thresholds": {
+    "xcomet": {
+      "name": "xCOMET",
+      "auc": 0.7102174071779781,
+      "j_max": 0.3056487334340969,
+      "best_thr_original_scale": 0.6716314554214478,
+      "sensitivity": 0.7215104517869184,
+      "specificity": 0.5841382816471785,
+      "invert": false
+    },
+    "metricx": {
+      "name": "MetricX",
+      "auc": 0.7416970368463327,
+      "j_max": 0.3809327264668102,
+      "best_thr_original_scale": 4.65625,
+      "sensitivity": 0.7134187457855697,
+      "specificity": 0.6675139806812405,
+      "invert": true
+    }
+  },
+  "step3_blindspots": {
+    "blind_threshold": 15,
+    "n_total": 3450,
+    "n_blind": 103,
+    "blind_pct": 2.9855072463768115,
+    "n_en_source": 2850,
+    "n_blind_en": 82,
+    "n_normal_en": 2768,
+    "flesch": {
+      "mean_blind": 68.25979658248532,
+      "mean_normal": 68.75648155779571,
+      "t_stat": -0.21394876525636833,
+      "p_value": 0.831058943079561
+    },
+    "lex_density": {
+      "mean_blind": 0.8257527428584874,
+      "mean_normal": 0.8106733631602193,
+      "t_stat": 1.5471995390392084,
+      "p_value": 0.12551727786690775
+    },
+    "blind_by_lp": {
+      "cs|de_DE": 21,
+      "en|cs_CZ": 15,
+      "en|es": 14,
+      "en|et_EE": 29,
+      "en|ru_RU": 24
+    }
+  },
+  "outputs": {
+    "weights_csv": "/Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/aqi_weights_analysis.csv",
+    "roc_png": "/Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/threshold_optimization_roc.png",
+    "dashboard_png": "/Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/aqi_research_dashboard.png",
+    "validation_png": "/Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/aqi_validation_scatter.png"
+  }
+}

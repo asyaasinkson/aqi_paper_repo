@@ -1,0 +1,65 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have presented the \textbf{Alconost Quality Index (AQI)}---a composite, human-calibrated
+index of machine translation quality, developed on a unified corpus of $n = 3{,}450$
+segment-system ratings, drawn primarily from WMT25 General-MT (en$\rightarrow$es is taken
+from an earlier WMT release, see \S\ref{sec:dataset}). The work makes \textbf{four
+contributions}: (i) an empirical quantification of the inter-annotator agreement ceiling
+$r = 0.425$ on the double-annotated $n = 2{,}391$ subset---the theoretical upper bound for
+any automatic metric; (ii) a systematic audit of six metrics with per-pair redundancy
+analysis, identifying the COMETKiwi-XXL domain mismatch and the near-triple collinearity of
+chrF / BERT / TER; (iii) two equal-billing closed-form formulas F7-linear and F7-exp, both
+reaching $\rho \approx 0.48$ on the auto-only baseline without MQM and without human input
+at inference; the choice of MetricX-XXL normalisation is presented as a use-case-driven
+decision (\S\ref{sec:f7-final}); (iv) a simple human-in-the-loop index---a linear blend of
+one human score into the auto-only AQI with the final weight $\alpha = 0.30$ selected
+empirically via honest validation against an independent annotator (Pearson rises from
+$\rho \approx 0.43$ to $\rho \approx 0.53$).
+
+\subsection{The final AQI formulas}
+
+\textbf{Recommended deployment: F7 in one of two equal-billing versions.}
+\begin{align*}
+\text{AQI}_{\text{linear}} &= 0.40 \cdot \left(1 - \tfrac{\text{MetricX}}{25}\right) \cdot 100 \\
+                           &\quad + 0.30 \cdot \text{xCOMET} \cdot 100 \\
+                           &\quad + 0.30 \cdot \text{BERTScore} \cdot 100 \\[4pt]
+\text{AQI}_{\text{exp}}    &= 0.40 \cdot e^{-\text{MetricX}/3} \cdot 100 \\
+                           &\quad + 0.30 \cdot \text{xCOMET} \cdot 100 \\
+                           &\quad + 0.30 \cdot \text{BERTScore} \cdot 100
+\end{align*}
+
+\textbf{F7-linear} (default for production without calibration): Pearson $\rho = \mathbf{0.483}$,
+tier-agreement $\mathbf{46.5\%}$, MAE $\mathbf{14.55}$ on 5-fold CV. Linear MetricX-XXL
+normalisation is scale-preserving and aligns well with the 60/85 tier boundaries.
+
+\textbf{F7-exp}: Pearson $\rho = 0.476$, tier-agreement $29.4\%$, MAE $24.33$ without
+calibration. Non-linear MetricX-XXL normalisation reflects the progressive error penalty in
+production perception.
+
+Both formulas---three positive weights summing to one, no negative coefficients. Optional LP
+offsets (Table~\ref{tab:lp-offsets}) for previously seen LPs lift both versions to
+$\rho \approx 0.60\text{--}0.62$ and tier $53\%$.
+
+\subsection{What else we tried}
+
+We also ran extensive experiments with data-driven approaches: tabular ML models
+(GradientBoosting, RandomForest, MLP, KNN) reach $\rho \approx 0.55\text{--}0.57$ on six
+metrics but do not yield a closed-form formula. Linear Ridge $\alpha = 1$ with LP offsets
+gives $\rho = 0.617$---higher than F7$+$LP, \textbf{but with one odd coefficient}:
+COMETKiwi-XXL receives a negative weight ($-0.20$) despite positive univariate correlation---a
+suppressor effect \citep{conger1974suppressor} that is formally correct but counter-intuitive
+for a public-facing AQI formula. Geometric composites (AQI-Geo3, Geo4) reach
+$\rho \approx 0.49$---comparable to F7-linear on Pearson but lose on tier-agreement (28\%
+vs.\ 46\%) without calibration. For these reasons we pick F7 as a simple closed-form with
+explicitly positive weights, and retain Ridge and the geomean variants in
+Table~\ref{tab:master} as exploration. Details in \S\ref{sec:ridge}.
+
+\subsection{Impact statement}
+
+AQI provides the research community and the MT industry with a reproducible, versioned
+composite index with explicit interpretability and opt-in escalation to human-in-the-loop.
+Full reproducibility is ensured: the AQI weights are fixed in this publication, LP offsets
+are published as an optional extension for previously seen LPs, the canonical CSV is
+available via the WMT25 release pipeline, and training and evaluation scripts live in the
+repository.

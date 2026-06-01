@@ -1,0 +1,67 @@
+=== AQI v2 start: Thu May  7 00:56:31 +03 2026 ===
+N_TRIALS=60  N_FOLDS=5
+python: Python 3.11.9
+[install] optuna (skip if present)
+
+[notice] A new release of pip is available: 25.2 -> 26.1.1
+[notice] To update, run: pip install --upgrade pip
+[prefetch] downloading HF models (mpnet + minilm)...
+/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/torch/cuda/__init__.py:61: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[prefetch] done
+[purge] freeing memory...
+[purge] skipped
+
+=== [precompute_v2] start: Thu May  7 01:03:08 +03 2026 ===
+/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/torch/cuda/__init__.py:61: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[device] mps
+[load] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/data/wmt25-all-segments-unified.csv
+  rows: 3450
+  lang pairs: ['cs-de_DE', 'en-cs_CZ', 'en-es', 'en-et_EE', 'en-ru_RU']
+[sep encode] sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2
+Batches:   0%|          | 0/54 [00:00<?, ?it/s]Batches:   2%|▏         | 1/54 [00:00<00:25,  2.10it/s]Batches:   4%|▎         | 2/54 [00:00<00:19,  2.66it/s]Batches:   6%|▌         | 3/54 [00:01<00:17,  2.91it/s]Batches:   7%|▋         | 4/54 [00:01<00:16,  3.05it/s]Batches:   9%|▉         | 5/54 [00:01<00:15,  3.13it/s]Batches:  11%|█         | 6/54 [00:01<00:15,  3.19it/s]Batches:  13%|█▎        | 7/54 [00:02<00:14,  3.23it/s]Batches:  15%|█▍        | 8/54 [00:02<00:14,  3.26it/s]Batches:  17%|█▋        | 9/54 [00:02<00:13,  3.27it/s]Batches:  19%|█▊        | 10/54 [00:03<00:13,  3.18it/s]Batches:  20%|██        | 11/54 [00:03<00:16,  2.65it/s]Batches:  22%|██▏       | 12/54 [00:04<00:18,  2.27it/s]Batches:  24%|██▍       | 13/54 [00:04<00:19,  2.06it/s]Batches:  26%|██▌       | 14/54 [00:05<00:20,  1.94it/s]Batches:  28%|██▊       | 15/54 [00:06<00:20,  1.87it/s]Batches:  30%|██▉       | 16/54 [00:06<00:20,  1.82it/s]Batches:  31%|███▏      | 17/54 [00:07<00:20,  1.77it/s]Batches:  33%|███▎      | 18/54 [00:07<00:20,  1.76it/s]Batches:  35%|███▌      | 19/54 [00:08<00:20,  1.74it/s]Batches:  37%|███▋      | 20/54 [00:09<00:19,  1.74it/s]Batches:  39%|███▉      | 21/54 [00:09<00:19,  1.73it/s]Batches:  41%|████      | 22/54 [00:10<00:18,  1.73it/s]Batches:  43%|████▎     | 23/54 [00:10<00:17,  1.73it/s]Batches:  44%|████▍     | 24/54 [00:11<00:17,  1.72it/s]Batches:  46%|████▋     | 25/54 [00:11<00:16,  1.72it/s]Batches:  48%|████▊     | 26/54 [00:12<00:16,  1.72it/s]Batches:  50%|█████     | 27/54 [00:13<00:15,  1.72it/s]Batches:  52%|█████▏    | 28/54 [00:13<00:15,  1.71it/s]Batches:  54%|█████▎    | 29/54 [00:14<00:14,  1.72it/s]Batches:  56%|█████▌    | 30/54 [00:14<00:13,  1.72it/s]Batches:  57%|█████▋    | 31/54 [00:15<00:13,  1.71it/s]Batches:  59%|█████▉    | 32/54 [00:16<00:12,  1.72it/s]Batches:  61%|██████    | 33/54 [00:16<00:12,  1.72it/s]Batches:  63%|██████▎   | 34/54 [00:17<00:11,  1.72it/s]Batches:  65%|██████▍   | 35/54 [00:17<00:11,  1.71it/s]Batches:  67%|██████▋   | 36/54 [00:18<00:10,  1.71it/s]Batches:  69%|██████▊   | 37/54 [00:18<00:09,  1.72it/s]Batches:  70%|███████   | 38/54 [00:19<00:09,  1.72it/s]Batches:  72%|███████▏  | 39/54 [00:20<00:08,  1.72it/s]Batches:  74%|███████▍  | 40/54 [00:20<00:08,  1.72it/s]Batches:  76%|███████▌  | 41/54 [00:21<00:07,  1.72it/s]Batches:  78%|███████▊  | 42/54 [00:21<00:06,  1.77it/s]Batches:  80%|███████▉  | 43/54 [00:22<00:05,  1.86it/s]Batches:  81%|████████▏ | 44/54 [00:22<00:05,  1.98it/s]Batches:  83%|████████▎ | 45/54 [00:23<00:04,  2.11it/s]Batches:  85%|████████▌ | 46/54 [00:23<00:03,  2.25it/s]Batches:  87%|████████▋ | 47/54 [00:23<00:02,  2.57it/s]Batches:  89%|████████▉ | 48/54 [00:23<00:01,  3.01it/s]Batches:  91%|█████████ | 49/54 [00:24<00:01,  3.47it/s]Batches:  93%|█████████▎| 50/54 [00:24<00:01,  4.00it/s]Batches:  94%|█████████▍| 51/54 [00:24<00:00,  4.61it/s]Batches:  96%|█████████▋| 52/54 [00:24<00:00,  5.33it/s]Batches:  98%|█████████▊| 53/54 [00:24<00:00,  5.98it/s]Batches: 100%|██████████| 54/54 [00:24<00:00,  6.64it/s]Batches: 100%|██████████| 54/54 [00:24<00:00,  2.18it/s]
+Batches:   0%|          | 0/54 [00:00<?, ?it/s]Batches:   2%|▏         | 1/54 [00:00<00:29,  1.79it/s]Batches:   4%|▎         | 2/54 [00:01<00:30,  1.71it/s]Batches:   6%|▌         | 3/54 [00:01<00:30,  1.69it/s]Batches:   7%|▋         | 4/54 [00:02<00:29,  1.68it/s]Batches:   9%|▉         | 5/54 [00:02<00:29,  1.68it/s]Batches:  11%|█         | 6/54 [00:03<00:28,  1.67it/s]Batches:  13%|█▎        | 7/54 [00:04<00:28,  1.68it/s]Batches:  15%|█▍        | 8/54 [00:04<00:27,  1.67it/s]Batches:  17%|█▋        | 9/54 [00:05<00:26,  1.67it/s]Batches:  19%|█▊        | 10/54 [00:05<00:26,  1.67it/s]Batches:  20%|██        | 11/54 [00:06<00:25,  1.67it/s]Batches:  22%|██▏       | 12/54 [00:07<00:25,  1.68it/s]Batches:  24%|██▍       | 13/54 [00:07<00:24,  1.67it/s]Batches:  26%|██▌       | 14/54 [00:08<00:23,  1.67it/s]Batches:  28%|██▊       | 15/54 [00:08<00:23,  1.67it/s]Batches:  30%|██▉       | 16/54 [00:09<00:23,  1.59it/s]Batches:  31%|███▏      | 17/54 [00:10<00:24,  1.53it/s]Batches:  33%|███▎      | 18/54 [00:11<00:24,  1.49it/s]Batches:  35%|███▌      | 19/54 [00:11<00:23,  1.47it/s]Batches:  37%|███▋      | 20/54 [00:12<00:23,  1.44it/s]Batches:  39%|███▉      | 21/54 [00:13<00:23,  1.43it/s]Batches:  41%|████      | 22/54 [00:13<00:22,  1.43it/s]Batches:  43%|████▎     | 23/54 [00:14<00:21,  1.43it/s]Batches:  44%|████▍     | 24/54 [00:15<00:21,  1.43it/s]Batches:  46%|████▋     | 25/54 [00:16<00:20,  1.42it/s]Batches:  48%|████▊     | 26/54 [00:16<00:19,  1.42it/s]Batches:  50%|█████     | 27/54 [00:17<00:19,  1.42it/s]Batches:  52%|█████▏    | 28/54 [00:18<00:18,  1.42it/s]Batches:  54%|█████▎    | 29/54 [00:18<00:17,  1.41it/s]Batches:  56%|█████▌    | 30/54 [00:19<00:16,  1.42it/s]Batches:  57%|█████▋    | 31/54 [00:20<00:16,  1.43it/s]Batches:  59%|█████▉    | 32/54 [00:20<00:15,  1.42it/s]Batches:  61%|██████    | 33/54 [00:21<00:14,  1.42it/s]Batches:  63%|██████▎   | 34/54 [00:22<00:14,  1.42it/s]Batches:  65%|██████▍   | 35/54 [00:23<00:13,  1.42it/s]Batches:  67%|██████▋   | 36/54 [00:23<00:12,  1.42it/s]Batches:  69%|██████▊   | 37/54 [00:24<00:11,  1.42it/s]Batches:  70%|███████   | 38/54 [00:25<00:11,  1.42it/s]Batches:  72%|███████▏  | 39/54 [00:25<00:10,  1.42it/s]Batches:  74%|███████▍  | 40/54 [00:26<00:09,  1.43it/s]Batches:  76%|███████▌  | 41/54 [00:27<00:09,  1.43it/s]Batches:  78%|███████▊  | 42/54 [00:27<00:08,  1.43it/s]Batches:  80%|███████▉  | 43/54 [00:28<00:07,  1.44it/s]Batches:  81%|████████▏ | 44/54 [00:29<00:06,  1.49it/s]Batches:  83%|████████▎ | 45/54 [00:29<00:05,  1.62it/s]Batches:  85%|████████▌ | 46/54 [00:30<00:04,  1.75it/s]Batches:  87%|████████▋ | 47/54 [00:30<00:03,  1.96it/s]Batches:  89%|████████▉ | 48/54 [00:30<00:02,  2.27it/s]Batches:  91%|█████████ | 49/54 [00:31<00:01,  2.57it/s]Batches:  93%|█████████▎| 50/54 [00:31<00:01,  2.99it/s]Batches:  94%|█████████▍| 51/54 [00:31<00:00,  3.48it/s]Batches:  96%|█████████▋| 52/54 [00:31<00:00,  4.15it/s]Batches:  98%|█████████▊| 53/54 [00:31<00:00,  4.67it/s]Batches: 100%|██████████| 54/54 [00:31<00:00,  5.40it/s]Batches: 100%|██████████| 54/54 [00:31<00:00,  1.69it/s]
+[pair encode] sentence-transformers/paraphrase-multilingual-mpnet-base-v2
+  pair 16/3450
+  pair 816/3450
+  pair 1616/3450
+  pair 2416/3450
+  pair 3216/3450
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v2/embeddings.npz
+[done] pair (3450, 768)  src_sep (3450, 384)  metrics (3450, 6)
+=== [precompute_v2] done in 212s ===
+
+=== [train_v2] start: Thu May  7 01:06:40 +03 2026 ===
+/Library/Frameworks/Python.framework/Versions/3.11/lib/python3.11/site-packages/torch/cuda/__init__.py:61: FutureWarning: The pynvml package is deprecated. Please install nvidia-ml-py instead. If you did not install pynvml directly, please report this to the maintainers of the package that installed pynvml for you.
+  import pynvml  # type: ignore[import]
+[device] mps  N_TRIALS=60  N_FOLDS=5
+[load] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v2/embeddings.npz
+  X (3450, 2319)  y (3450,)  lang_pairs 5
+  trainval 2932  test 518
+[optuna] 60 trials, 3-fold CV per trial
+[optuna] done in 16.5 min, best pearson 0.6138
+[best params] {'hidden': 512, 'n_blocks': 3, 'dropout': 0.33169751556190175, 'lr': 0.0023705729665402897, 'wd': 2.8161403219357246e-06, 'batch': 128}
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v2/best_params.json
+[final] 5-fold CV ensemble with best params
+  fold 1/5  val pearson 0.6368
+  fold 2/5  val pearson 0.6061
+  fold 3/5  val pearson 0.6411
+  fold 4/5  val pearson 0.6152
+  fold 5/5  val pearson 0.5755
+[test ensemble] {'pearson': 0.6298424601554871, 'spearman': 0.6482190888171351, 'kendall': 0.4685262508991141, 'mae': 12.577447891235352, 'rmse': 16.6462459564209}
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v2/fold_models.pt
+[baseline ridge metrics-only] {'pearson': 0.5180906057357788, 'spearman': 0.5366177864849162, 'kendall': 0.3795513138293304, 'mae': 14.326263427734375, 'rmse': 18.19872283935547}
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v2/train_log.json
+[save] /Users/anastasiaserdukova/Desktop/work/wmt25-general-mt-NEXT/aqi_artifacts/neural_v2/eval_scatter.png
+=== [train_v2] done in 1037s ===
+
+=== AQI v2 finished: Thu May  7 01:23:57 +03 2026 ===
+total 140344
+-rw-r--r--@ 1 anastasiaserdukova  staff    15K May  7 01:23 best_params.json
+-rw-r--r--@ 1 anastasiaserdukova  staff    13M May  7 01:06 embeddings.npz
+-rw-r--r--@ 1 anastasiaserdukova  staff    46K May  7 01:23 eval_scatter.png
+-rw-r--r--@ 1 anastasiaserdukova  staff    56M May  7 01:23 fold_models.pt
+-rw-r--r--@ 1 anastasiaserdukova  staff    84K May  7 01:06 index.csv
+-rw-r--r--@ 1 anastasiaserdukova  staff    11K May  7 01:23 run.log
+-rw-r--r--@ 1 anastasiaserdukova  staff   1.8K May  7 01:23 train_log.json

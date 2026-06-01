@@ -1,0 +1,141 @@
+\section{Introduction}
+\label{sec:intro}
+
+\subsection{The cost and noise of human evaluation}
+
+Human evaluation of machine translation quality relies on \textbf{two protocols}:
+\textbf{MQM} \citep{lommel2014mqm} with annotation of error spans, severity levels and
+categories, and the \textbf{holistic human score}---a Direct-Assessment-style judgement of
+an entire segment on a $0\text{--}100$ scale. Both are expensive: MQM requires trained
+annotators and scales linearly with volume, while the holistic score requires expert reading
+of every segment. Both are noisy. \citet{freitag2021experts} and \citet{freitag2023wmt23metrics}
+document substantial inter-annotator disagreement in MQM, attributable to severity
+subjectivity and annotator fatigue, while \citet{hendy2023gpt} and \citet{fischer2020laubli}
+identify a systematic \textbf{AI bias}---annotators tend to under-rate translations explicitly
+labelled as machine-produced. Averaging over the entire segment makes the holistic score
+\textbf{less noisy} than the additive MQM penalty: we adopt it as the \textbf{primary oracle}
+for AQI calibration, while MQM enters the formula as an input signal and a diagnostic
+channel. The empirical justification appears in \S\ref{sec:ceiling}.
+
+\subsection{Automatic metrics: families and selection}
+\label{sec:metrics-families}
+
+Modern automatic translation evaluation is organised into three families:
+\textbf{surface-level} metrics based on lexical overlap, \textbf{embedding-based} metrics
+built on contextual representations, and \textbf{learned (neural)} metrics trained directly
+on human judgements. We compute six representatives across these families, excluding one
+well-known baseline for the reasons given below.
+
+\paragraph{BLEU is excluded.} BLEU \citep{papineni2002bleu}---a modified $n$-gram precision
+with a brevity penalty---served as the de-facto standard for two decades, but recent WMT
+meta-evaluations have shown its failure on neural MT. \citet{mathur2020tangled} demonstrated
+that system-level ranking by BLEU diverges from human judgement when strong systems are
+compared; \citet{kocmi2021ship}, using WMT-15 through 20 data, showed that BLEU is the worst
+predictor of human preference among the metrics considered. The WMT-22 Metrics Shared Task
+\citep{freitag2022wmt22metrics} explicitly recommended ``stop using BLEU''. We follow this
+recommendation and confirm it with our own production experience: on internal Alconost MTPE
+evaluations BLEU also shows weak agreement with linguist judgement compared to modern neural
+metrics.
+
+\paragraph{chrF} \citep{popovic2015chrf} computes an F-score over character $n$-grams of
+order 1--6 between the hypothesis and the reference, with a parameter $\beta$ weighting
+recall relative to precision (typically $\beta = 2$). Unlike BLEU, chrF operates at the
+character level without tokenisation, which makes it robust on morphologically rich languages
+(Slavic, Finno-Ugric) and on compounds. On WMT meta-evaluations chrF consistently outperforms
+BLEU in correlation with human judgement and serves as a standard surface-level baseline.
+Weaknesses: sensitivity to punctuation and whitespace, no semantic modelling (antonyms and
+paraphrases are not adequately penalised or rewarded), and the systematic penalisation of
+creative non-literal translations. The metric is \textbf{reference-based}.
+
+\paragraph{TER} (Translation Edit Rate; \citealp{snover2006ter}) is defined as the minimum
+number of edits---insertions, deletions, substitutions and shifts of word blocks---normalised
+by the reference length, that are needed to transform the hypothesis into the reference. TER
+is interpretable (it operationalises post-editing effort), but it operates at the level of
+exact word matches and therefore systematically penalises synonym replacement, word-order
+rearrangement and legitimate paraphrasing. The authors proposed HTER (with a post-edit as a
+pseudo-reference) to mitigate this, but in its plain form TER remains a \textbf{reference-based}
+metric with well-known sensitivity to stylistic freedom in translation. In our audit TER
+serves as a contrast to chrF: both are surface-level metrics, but their optimisation
+directions are opposed (lower-is-better versus higher-is-better).
+
+\paragraph{BERTScore F1} \citep{zhang2020bertscore} estimates semantic similarity through
+greedy token matching between the candidate and the reference based on the cosine similarity
+of contextual embeddings from a pre-trained BERT/XLM-R model, aggregated into precision,
+recall and F1. The metric circumvents the lexical rigidity of chrF/TER, correctly crediting
+synonyms and paraphrases, and correlates well with human judgement on semantic tasks. Known
+failure modes: the \emph{antonymy problem}---antonyms lie close in the embedding space, so
+substituting ``best'' with ``worst'' yields a high F1; insensitivity to factual inversions of
+numbers, dates and named entities (e.g.\ ``2\,\%'' and ``20\,\%'' yield $F1 \approx 0.97$);
+and dependence on the training frequency of tokens. \textbf{Reference-based}.
+
+\paragraph{COMETKiwi-XXL} \citep{rei2022cometkiwi,rei2023cometkiwi} is a \textbf{reference-free}
+(QE) regression encoder built on XLM-R-XXL ($\approx 10.5$\,B parameters), taking a
+source--hypothesis pair and predicting the human assessment. It was trained on Direct
+Assessments from WMT-17 through 22, MLQE-PE and MQM signals; in the WMT-22/23 QE Shared
+Tasks it placed among the top systems for both high- and low-resource languages. Strengths:
+it does not require a reference (applicable in production zero-shot) and covers more than
+100 languages. Weaknesses: sensitivity to domain shift (literary, speech), bias toward
+fluency over adequacy, and a tendency to over-rate ``smooth'' hallucinations that lack a
+semantic anchor in the source.
+
+\paragraph{MetricX-XXL (reference-based)} \citep{juraska2023metricx} is the Google submission
+to the WMT-23 Metrics Shared Task: a regression encoder built on mT5-XXL, fine-tuned in two
+stages---first on Direct Assessments, then on MQM ratings, with the inclusion of synthetic
+perturbations. It is released in two families of variants: \textbf{reference-based}
+(\texttt{google/metricx-23-xxl-v2p0}, accepting hypothesis $+$ reference) and \textbf{QE}
+(\texttt{google/metricx-23-qe-xxl-v2p0}, accepting source $+$ hypothesis). We use the
+\textbf{reference-based XXL variant}. The output is an error score on a $[0, 25]$ scale,
+lower-is-better. On WMT-23/24 MetricX-XXL occupies top positions in segment-level Spearman
+correlation with MQM. Weaknesses: it penalises creative and stylistically free translations,
+the training signal is biased toward literal correctness, and the metric is sensitive to
+domain mismatch between training and application.
+
+\paragraph{xCOMET-XXL} \citep{guerreiro2024xcomet} is a hybrid encoder on XLM-R-XXL that
+combines sentence-level regression with word-level error span tagging following the MQM
+severity scheme (minor / major / critical). It was trained on an ensemble of Direct
+Assessments, post-edits and MQM. It supports both modes: \textbf{reference-based}
+(src $+$ hyp $+$ ref) and \textbf{reference-free}; we use the reference-based mode. On
+WMT-23 xCOMET reached SOTA simultaneously at sentence-, system- and error-span levels and is
+reported to be the most robust to hallucinations and critical errors. Weaknesses: span
+boundaries are noisy on short segments, the severity classifier compresses different error
+types (terminology vs.\ adequacy) into a single class, and the metric remains vulnerable to
+adversarial fluent outputs that lack a source anchor.
+
+In the present work we compute these six metrics---chrF, TER, BERTScore F1, COMETKiwi-XXL,
+MetricX-XXL (reference-based) and xCOMET-XXL---on the full WMT25 multi-domain corpus. The
+per-metric audit in \S\ref{sec:audit} reports the correlation of each metric with every
+other (to see how much they duplicate each other and which metrics capture different classes
+of errors), the AUC on major-error detection, and a redundancy analysis---which metrics add
+an independent signal and which can be removed from a composite without loss.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Family} & \textbf{Metric} & \textbf{Mode} \\
+\midrule
+Surface     & chrF             & ref \\
+            & TER              & ref \\
+Embedding   & BERTScore F1     & ref \\
+Learned     & MetricX-XXL      & ref \\
+            & xCOMET-XXL       & ref \\
+            & COMETKiwi-XXL    & QE  \\
+\bottomrule
+\end{tabular}
+\caption{Taxonomy of automatic MT quality metrics. \emph{ref}---reference-based;
+\emph{QE}---quality estimation (reference-free).}
+\label{fig:taxonomy}
+\end{table}
+
+\subsection{Why AQI is needed}
+
+Three arguments motivate the construction of a composite index on top of the existing
+inventory. First, \textbf{scalability}: manual MQM does not scale to production volumes;
+automatic evaluation must bear the main load, with humans serving as a corrective signal.
+Second, \textbf{no single metric wins}: our audit (\S\ref{sec:audit}) shows that none of
+the six metrics dominates across all slices---each captures one class of errors and loses
+on another, which makes a linear combination a sound choice. Third, \textbf{interpretability}:
+production stakeholders (project managers, lead translators, clients) require a single
+scalar on the $0\text{--}100$ scale with Good / Borderline / Bad thresholds, rather than a
+six-dimensional vector of heterogeneous numbers.

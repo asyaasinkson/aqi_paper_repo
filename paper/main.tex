@@ -1,0 +1,75 @@
+% AQI paper — LaTeX port of paper_final/AQI_paper_en_v7.pdf
+% Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+% Or upload to Overleaf as a new project (acl.sty already included).
+
+\documentclass[11pt]{article}
+
+\usepackage[final]{acl}
+
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{inconsolata}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{url}
+\usepackage{xcolor}
+
+\graphicspath{{figures/}}
+
+\title{Alconost Quality Index (AQI): a composite human-calibrated metric \\
+       for machine translation quality assessment}
+
+\author{Anastasia Serdiukova \\
+        Alconost Research \\
+        \texttt{nastya@alconost.com}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Manual evaluation of machine translation quality is the gold standard but expensive and noisy.
+Professional MQM annotation and holistic human scoring both require trained annotators, scale
+linearly with throughput, and suffer from substantial inter-annotator disagreement, particularly
+on strong neural systems of recent generations. At production volumes manual evaluation does not
+scale: automatic evaluation must carry the main load, and humans should remain a corrective signal
+on a limited subset of segments.
+
+The modern automatic-metric inventory includes surface metrics (chrF, TER), embedding-based
+metrics (BERTScore F1), and learned metrics (COMETKiwi-XXL, MetricX-XXL, xCOMET-XXL). Our audit
+on the WMT25 General-MT corpus ($n = 3{,}450$ segment-system ratings, 5 language pairs;
+en$\rightarrow$es drawn from an earlier WMT release with a different annotation protocol, see
+\S\ref{sec:dataset}) shows that no single metric dominates across slices: each captures its own
+class of errors and loses on others. Production stakeholders (PMs, lead translators, clients)
+at the same time expect a single scalar in the $0{-}100$ range with clear Good / Borderline /
+Bad thresholds, not a vector of six heterogeneous numbers.
+
+We propose the \textbf{Alconost Quality Index (AQI)}---a composite, human-calibrated index of
+machine translation quality, published in two equal-billing versions differing in the
+normalisation of the key metric and accompanied by an optional per-LP calibration (LP $=$
+language pair). AQI is designed as an interpretable, production-friendly instrument: a single
+score, explicit weights, a transparent path from the input automatic metrics to the final
+number. Beyond purely automatic deployment we derive a simple human-in-the-loop index---a
+linear blend of one human score into the auto-only AQI---and empirically select the single
+final blend weight via honest validation against an independent annotator.
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_dataset}
+\input{sections/03_formula}
+\input{sections/04_hitl}
+\input{sections/05_discussion}
+\input{sections/06_conclusion}
+
+\bibliographystyle{acl_natbib}
+\bibliography{aqi}
+
+\end{document}

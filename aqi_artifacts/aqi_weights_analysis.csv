@@ -1,0 +1,7 @@
+metric,linreg_raw_coef,linreg_sign,linreg_norm_weight_pct,rf_importance_pct,cv_mae_lin,cv_rmse_lin,cv_mae_rf,cv_rmse_rf
+bert_xxl_f1,9.96931694169244,+ higher=better,4.267,12.717,14.452,18.2032,13.7787,17.5255
+chrf,0.08629341392212657,+ higher=better,7.751,14.152,14.452,18.2032,13.7787,17.5255
+cometkiwi_xxl,-20.248238563828078,- lower=better,15.796,14.076,14.452,18.2032,13.7787,17.5255
+metricx_hybrid_xxl,-2.321546848804145,- lower=better,38.65,33.684,14.452,18.2032,13.7787,17.5255
+ter,-0.08053533863579374,- lower=better,9.598,12.325,14.452,18.2032,13.7787,17.5255
+xcomet,23.764919329958335,+ higher=better,23.939,13.046,14.452,18.2032,13.7787,17.5255

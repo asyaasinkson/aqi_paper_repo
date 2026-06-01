@@ -1,0 +1,423 @@
+{
+  "dataset": {
+    "n_segments": 3450,
+    "n_with_mqm": 2850,
+    "by_lp": "{('cs', 'de_DE'): 600, ('en', 'cs_CZ'): 1050, ('en', 'es'): 600, ('en', 'et_EE'): 600, ('en', 'ru_RU'): 600}",
+    "human_score_mean": 75.51067208695652,
+    "human_score_median": 81.0,
+    "tier_distribution": {
+      "good": 1483,
+      "medium": 1208,
+      "bad": 759
+    }
+  },
+  "correlations": {
+    "vs_score": {
+      "cometkiwi_xxl": 0.08408819556896385,
+      "metricx_hybrid_xxl": -0.4851483803170898,
+      "xcomet": 0.4134264729084336,
+      "chrf": 0.3521064598074431,
+      "bert_xxl_f1": 0.4061117071196133,
+      "ter": -0.3332168328166226
+    },
+    "vs_mqm": {
+      "cometkiwi_xxl": -0.061821767927816317,
+      "metricx_hybrid_xxl": 0.3913856953968132,
+      "xcomet": -0.3569530985073153,
+      "chrf": -0.12703891859388938,
+      "bert_xxl_f1": -0.18025836739666615,
+      "ter": 0.13711051783499587
+    },
+    "vs_num_major": {
+      "cometkiwi_xxl": -0.08591743899106317,
+      "metricx_hybrid_xxl": 0.3063744842722608,
+      "xcomet": -0.2882705284062603,
+      "chrf": -0.10776473050354705,
+      "bert_xxl_f1": -0.1477683114042778,
+      "ter": 0.09953569529559674
+    },
+    "inter_metric": {
+      "cometkiwi_xxl": {
+        "cometkiwi_xxl": 1.0,
+        "metricx_hybrid_xxl": -0.281662869112972,
+        "xcomet": 0.4379342820849716,
+        "chrf": 0.16749514171111127,
+        "bert_xxl_f1": 0.23354637937709066,
+        "ter": -0.10673806389393382
+      },
+      "metricx_hybrid_xxl": {
+        "cometkiwi_xxl": -0.281662869112972,
+        "metricx_hybrid_xxl": 1.0,
+        "xcomet": -0.6994916316374054,
+        "chrf": -0.34509302099339256,
+        "bert_xxl_f1": -0.50314890964618,
+        "ter": 0.28655085543517517
+      },
+      "xcomet": {
+        "cometkiwi_xxl": 0.4379342820849716,
+        "metricx_hybrid_xxl": -0.6994916316374054,
+        "xcomet": 1.0,
+        "chrf": 0.29143574423368834,
+        "bert_xxl_f1": 0.43392774621512337,
+        "ter": -0.25671079396751856
+      },
+      "chrf": {
+        "cometkiwi_xxl": 0.16749514171111127,
+        "metricx_hybrid_xxl": -0.34509302099339256,
+        "xcomet": 0.29143574423368834,
+        "chrf": 1.0,
+        "bert_xxl_f1": 0.8545897631524505,
+        "ter": -0.8519156795964631
+      },
+      "bert_xxl_f1": {
+        "cometkiwi_xxl": 0.23354637937709066,
+        "metricx_hybrid_xxl": -0.50314890964618,
+        "xcomet": 0.43392774621512337,
+        "chrf": 0.8545897631524505,
+        "bert_xxl_f1": 1.0,
+        "ter": -0.8032981679282647
+      },
+      "ter": {
+        "cometkiwi_xxl": -0.10673806389393382,
+        "metricx_hybrid_xxl": 0.28655085543517517,
+        "xcomet": -0.25671079396751856,
+        "chrf": -0.8519156795964631,
+        "bert_xxl_f1": -0.8032981679282647,
+        "ter": 1.0
+      }
+    }
+  },
+  "major_error_auc": {
+    "cometkiwi_xxl": 0.5436144963268467,
+    "metricx_hybrid_xxl": 0.6730231636846299,
+    "xcomet": 0.6520587425826491,
+    "chrf": 0.5691981671310883,
+    "bert_xxl_f1": 0.59469598752606,
+    "ter": 0.5649608895396377
+  },
+  "inter_annotator_ceiling": {
+    "n_double_annotated": 2391,
+    "pearson_r": 0.42519260715799234,
+    "mean_abs_diff": 20.23672103722292,
+    "median_abs_diff": 15.0,
+    "agree_within_10pts_pct": 39.7323295692179,
+    "agree_within_20pts_pct": 61.313258051024675
+  },
+  "per_metric_tier_agreement": {
+    "MetricX": 0.3310144927536232,
+    "xCOMET": 0.3278260869565217,
+    "BERT": 0.3544927536231884,
+    "MQM": 0.5357894736842105
+  },
+  "formulas": {
+    "AQI-Auto (legacy)": {
+      "definition": "sqrt(CK_n * MX_n) * 100",
+      "status": "legacy",
+      "needs": "ref-free",
+      "fixed_weights": null,
+      "agreement": 0.476231884057971,
+      "thresholds": [
+        55.0,
+        25.0
+      ]
+    },
+    "AQI-Comp (legacy, TER dropped)": {
+      "definition": "(chrf_n * bert_n * xc_n * mx_n * mqm_n)^(1/5) * 100",
+      "status": "legacy_modified",
+      "needs": "reference + MQM",
+      "change_log": "dropped TER: |rho| 0.85 with chrF and 0.80 with BERT \u2014 surface redundancy",
+      "agreement": 0.5726315789473684,
+      "thresholds": [
+        55.0,
+        45.0
+      ]
+    },
+    "AQI-MQM (legacy)": {
+      "definition": "CK*0.35 + MX*0.25 + MQM*0.40",
+      "status": "legacy",
+      "needs": "MQM",
+      "agreement": 0.5677192982456141,
+      "thresholds": [
+        70.0,
+        55.0
+      ]
+    },
+    "F1 AQI-Core": {
+      "definition": "MX*w1 + xC*w2 + MQM*w3",
+      "status": "recommended",
+      "needs": "reference + MQM",
+      "weights_labels": [
+        "MetricX",
+        "xCOMET",
+        "MQM"
+      ],
+      "weights": [
+        0.3,
+        0.0,
+        0.7
+      ],
+      "thresholds": [
+        70.0,
+        55.0
+      ],
+      "agreement": 0.6368421052631579,
+      "use_case": "Final QA gate with human review available"
+    },
+    "F2 AQI-RefFree-v2": {
+      "definition": "MX*w1 + CK*w2",
+      "status": "active",
+      "needs": "ref-free, no MQM",
+      "weights_labels": [
+        "MetricX",
+        "COMETKiwi"
+      ],
+      "weights": [
+        0.4,
+        0.6
+      ],
+      "thresholds": [
+        55.0,
+        30.0
+      ],
+      "agreement": 0.4889855072463768,
+      "use_case": "Pre-screening batches before human review"
+    },
+    "F3 AQI-Ref-NoMQM": {
+      "definition": "xC*w1 + MX*w2 + chrF*w3",
+      "status": "active",
+      "needs": "reference, no MQM",
+      "weights_labels": [
+        "xCOMET",
+        "MetricX",
+        "chrF"
+      ],
+      "weights": [
+        0.4,
+        0.15,
+        0.45
+      ],
+      "thresholds": [
+        55.0,
+        45.0
+      ],
+      "agreement": 0.5255072463768116,
+      "use_case": "Dev-set evaluation when reference available but no MQM effort"
+    },
+    "F4 AQI-MajorError": {
+      "definition": "MX*w1 + xC*w2 + BERT*w3",
+      "status": "active",
+      "needs": "reference",
+      "weights_labels": [
+        "MetricX",
+        "xCOMET",
+        "BERT"
+      ],
+      "weights": [
+        0.35,
+        0.2,
+        0.45
+      ],
+      "thresholds": [
+        55.0,
+        45.0
+      ],
+      "agreement": 0.5353623188405797,
+      "derivation": "Weights biased toward high-AUC metrics for predicting presence of major errors. AUC: MX=0.675, xC=0.658, BERT=0.599",
+      "use_case": "Publishing/legal gate \u2014 only critical errors matter"
+    },
+    "F5 AQI-TierAgreement": {
+      "definition": "MX*w1 + xC*w2 + BERT*w3 + MQM*w4 where w = per-metric tier agreement",
+      "status": "active",
+      "needs": "reference + MQM",
+      "weights_labels": [
+        "MetricX",
+        "xCOMET",
+        "BERT",
+        "MQM"
+      ],
+      "weights": [
+        0.214,
+        0.212,
+        0.229,
+        0.346
+      ],
+      "tier_agreements_raw": {
+        "MetricX": 0.331,
+        "xCOMET": 0.328,
+        "BERT": 0.354,
+        "MQM": 0.536
+      },
+      "thresholds": [
+        70.0,
+        55.0
+      ],
+      "agreement": 0.5915789473684211,
+      "use_case": "Research benchmarks \u2014 self-documenting weight derivation"
+    },
+    "F6 AQI-Harmonic-v2": {
+      "definition": "3 / (1/MX_n + 1/xC_n + 1/MQM_n) * 100",
+      "status": "active",
+      "needs": "reference + MQM",
+      "fixed_weights": "equal (harmonic)",
+      "thresholds": [
+        55.0,
+        25.0
+      ],
+      "agreement": 0.5157894736842106,
+      "use_case": "Safety-first \u2014 penalises worst component hardest"
+    },
+    "F7 AQI-NoMQM-Pro": {
+      "definition": "MX*w1 + xC*w2 + BERT*w3 (no MQM, no CK)",
+      "status": "production_no_mqm",
+      "needs": "reference (no MQM)",
+      "weights_labels": [
+        "MetricX",
+        "xCOMET",
+        "BERT"
+      ],
+      "weights": [
+        0.35,
+        0.2,
+        0.45
+      ],
+      "thresholds": [
+        55.0,
+        45.0
+      ],
+      "agreement": 0.5353623188405797,
+      "use_case": "Production AQI when reference is available but no human MQM annotation"
+    },
+    "F8 AQI-RefFree-Pro": {
+      "definition": "MX*w1 + CK*w2 + TER_inv*w3 (fully ref-free, no MQM)",
+      "status": "production_ref_free",
+      "needs": "nothing (only the 6 metric features)",
+      "weights_labels": [
+        "MetricX",
+        "COMETKiwi",
+        "TER_inv"
+      ],
+      "weights": [
+        0.35,
+        0.6,
+        0.05
+      ],
+      "thresholds": [
+        55.0,
+        30.0
+      ],
+      "agreement": 0.48927536231884056,
+      "use_case": "Production AQI when neither reference nor MQM is available \u2014 works on every segment"
+    }
+  },
+  "lp_offsets_f1_core": {
+    "cs->de_DE": 12.08,
+    "en->cs_CZ": 10.78,
+    "en->et_EE": -3.94,
+    "en->ru_RU": 4.57
+  },
+  "exception_stats": {
+    "AQI-Auto (legacy)": {
+      "exception_rate_pct": 52.4,
+      "type_A_too_harsh": 1005,
+      "type_B_too_lenient": 488,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 55.5,
+        "en->cs_CZ": 54.6,
+        "en->es": 54.8,
+        "en->et_EE": 40.3,
+        "en->ru_RU": 55.0
+      }
+    },
+    "AQI-Comp (legacy, TER dropped)": {
+      "exception_rate_pct": 42.7,
+      "type_A_too_harsh": 242,
+      "type_B_too_lenient": 305,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 41.2,
+        "en->cs_CZ": 45.4,
+        "en->et_EE": 37.2,
+        "en->ru_RU": 45.2
+      }
+    },
+    "AQI-MQM (legacy)": {
+      "exception_rate_pct": 43.2,
+      "type_A_too_harsh": 395,
+      "type_B_too_lenient": 471,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 43.7,
+        "en->cs_CZ": 38.1,
+        "en->et_EE": 51.7,
+        "en->ru_RU": 43.3
+      }
+    },
+    "F1 AQI-Core": {
+      "exception_rate_pct": 36.3,
+      "type_A_too_harsh": 228,
+      "type_B_too_lenient": 361,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 39.0,
+        "en->cs_CZ": 32.1,
+        "en->et_EE": 39.7,
+        "en->ru_RU": 37.7
+      }
+    },
+    "F2 AQI-RefFree-v2": {
+      "exception_rate_pct": 51.1,
+      "type_A_too_harsh": 653,
+      "type_B_too_lenient": 723,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 47.5,
+        "en->cs_CZ": 45.7,
+        "en->es": 45.8,
+        "en->et_EE": 68.0,
+        "en->ru_RU": 52.5
+      }
+    },
+    "F3 AQI-Ref-NoMQM": {
+      "exception_rate_pct": 47.4,
+      "type_A_too_harsh": 468,
+      "type_B_too_lenient": 424,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 47.0,
+        "en->cs_CZ": 54.5,
+        "en->es": 31.7,
+        "en->et_EE": 49.0,
+        "en->ru_RU": 49.8
+      }
+    },
+    "F4 AQI-MajorError": {
+      "exception_rate_pct": 46.5,
+      "type_A_too_harsh": 490,
+      "type_B_too_lenient": 479,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 44.5,
+        "en->cs_CZ": 49.2,
+        "en->es": 39.0,
+        "en->et_EE": 48.2,
+        "en->ru_RU": 49.3
+      }
+    },
+    "F5 AQI-TierAgreement": {
+      "exception_rate_pct": 41.1,
+      "type_A_too_harsh": 337,
+      "type_B_too_lenient": 442,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 41.7,
+        "en->cs_CZ": 38.6,
+        "en->et_EE": 44.3,
+        "en->ru_RU": 41.5
+      }
+    },
+    "F6 AQI-Harmonic-v2": {
+      "exception_rate_pct": 48.4,
+      "type_A_too_harsh": 623,
+      "type_B_too_lenient": 360,
+      "per_lp_exception_pct": {
+        "cs->de_DE": 51.2,
+        "en->cs_CZ": 55.0,
+        "en->et_EE": 33.8,
+        "en->ru_RU": 48.7
+      }
+    }
+  }
+}
